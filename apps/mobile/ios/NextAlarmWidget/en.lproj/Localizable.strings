@@ -1,11 +1,11 @@
 "widget.name" = "Next Alarm";
 "widget.caption" = "Next alarm";
 "widget.empty" = "No upcoming alarms";
-"widget.description" = "See your next RosterBell alarm on your Home Screen.";
+"widget.description" = "See your next TillMorn alarm on your Home Screen.";
 "widget.example" = "Early shift · Wake up";
 "widget.week" = "This week";
 "widget.twoWeeks" = "Next 14 days";
-"widget.brand" = "RosterBell";
+"widget.brand" = "TillMorn";
 "widget.next7Days" = "Next 7 days";
 "widget.today" = "Today";
 "widget.tomorrow" = "Tomorrow";

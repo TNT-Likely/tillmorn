@@ -30,7 +30,7 @@ const zhCN = {
     shortWeekLabel: '休息周六',
   },
   home: {
-    appName: '周而复起',
+    appName: '明早见',
     profile: '设置与个人',
     settings: '设置',
     calendar: '排班月历',
@@ -262,7 +262,7 @@ const en: typeof zhCN = {
     shortWeekLabel: 'Saturday off',
   },
   home: {
-    appName: 'RosterBell',
+    appName: 'TillMorn',
     profile: 'Profile and settings',
     settings: 'Settings',
     calendar: 'Shift calendar',

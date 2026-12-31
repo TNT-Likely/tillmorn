@@ -1,7 +1,7 @@
 import type { AppLocale } from './index';
 
 const commonChinese = {
-  appName: '周而复起',
+  appName: '明早见',
   settings: '设置',
   done: '完成',
   cancel: '取消',
@@ -18,7 +18,7 @@ const commonChinese = {
 };
 
 const commonEnglish: typeof commonChinese = {
-  appName: 'RosterBell',
+  appName: 'TillMorn',
   settings: 'Settings',
   done: 'Done',
   cancel: 'Cancel',
@@ -77,8 +77,8 @@ const settingsChinese = {
   widgets: '桌面小组件',
   widgetsDetail: '查看下一次计划响铃',
   addWidget: '添加桌面小组件',
-  addWidgetAndroid: '长按主屏幕空白处，打开「小组件」，选择周而复起。',
-  addWidgetIos: '长按主屏幕空白处进入编辑，选择「添加小组件」，搜索周而复起。',
+  addWidgetAndroid: '长按主屏幕空白处，打开「小组件」，选择明早见。',
+  addWidgetIos: '长按主屏幕空白处进入编辑，选择「添加小组件」，搜索明早见。',
   dataAndBackups: '数据与备份',
   chinesePublicHolidays: '中国大陆法定节假日',
   holidayCatalog: (years: string) => `holiday-cn · ${years} 年`,
@@ -137,7 +137,7 @@ const settingsChinese = {
   newVersion: '新版本',
   releaseNotes: '更新内容',
   systemInstallerInstructions: '下载后将在系统安装器中完成更新。',
-  aboutApp: '关于周而复起',
+  aboutApp: '关于明早见',
   aboutAppDetail: '版本、开源项目与隐私',
   alarmPermissions: '响铃权限',
   alarmPermission: '闹钟权限',
@@ -150,11 +150,11 @@ const settingsChinese = {
   fullScreenAlerts: '全屏提醒',
   openFullScreenSettingsFailed: '无法打开全屏提醒设置',
   testAfterGrant: '开启权限后，可用试响检查响铃。',
-  grantInSystemSettings: '请在系统设置中开启周而复起的响铃权限。',
+  grantInSystemSettings: '请在系统设置中开启明早见的响铃权限。',
 };
 
 const settingsEnglish: typeof settingsChinese = {
-  startupFailed: 'Couldn’t start RosterBell',
+  startupFailed: 'Couldn’t start TillMorn',
   alarmsAndReliability: 'Alarms and reliability',
   noUpcomingAlarm: 'Set up a schedule to see your next alarm.',
   permissionsStatus: 'Permissions',
@@ -167,7 +167,7 @@ const settingsEnglish: typeof settingsChinese = {
   resyncAlarms: 'Resync alarms',
   confirmResync: 'Resync alarms?',
   resyncDetail: 'Schedule alarms for the next 14 days',
-  resyncExplanation: 'RosterBell will recalculate the next 14 days of alarms from your current schedule.',
+  resyncExplanation: 'TillMorn will recalculate the next 14 days of alarms from your current schedule.',
   resyncFailed: 'Couldn’t sync alarms',
   resynced: 'Alarm schedule refreshed',
   registeredAlerts: (count) => `Scheduled ${count} ${count === 1 ? 'alert' : 'alerts'}.`,
@@ -191,8 +191,8 @@ const settingsEnglish: typeof settingsChinese = {
   widgets: 'Home screen widget',
   widgetsDetail: 'See your next scheduled alarm',
   addWidget: 'Add the widget',
-  addWidgetAndroid: 'Touch and hold an empty area on the Home screen, open Widgets, and choose RosterBell.',
-  addWidgetIos: 'Touch and hold an empty area on the Home Screen, tap Add Widget, and search for RosterBell.',
+  addWidgetAndroid: 'Touch and hold an empty area on the Home screen, open Widgets, and choose TillMorn.',
+  addWidgetIos: 'Touch and hold an empty area on the Home Screen, tap Add Widget, and search for TillMorn.',
   dataAndBackups: 'Data and backups',
   chinesePublicHolidays: 'Mainland China public holidays',
   holidayCatalog: (years) => `holiday-cn · ${years}`,
@@ -216,7 +216,7 @@ const settingsEnglish: typeof settingsChinese = {
   importBackupFailed: 'Couldn’t import the backup',
   confirmRestore: 'Restore schedules from this backup?',
   confirmRestoreAction: 'Restore',
-  recoveryCopyExplanation: 'RosterBell will save a copy of your current schedules on this device before restoring.',
+  recoveryCopyExplanation: 'TillMorn will save a copy of your current schedules on this device before restoring.',
   emptySchedule: 'No schedules',
   groupNames: (names) => names.join(', '),
   replaceGroups: (count) => `Replaces ${count} current ${count === 1 ? 'schedule' : 'schedules'}`,
@@ -251,7 +251,7 @@ const settingsEnglish: typeof settingsChinese = {
   newVersion: 'New version',
   releaseNotes: 'What’s new',
   systemInstallerInstructions: 'The system installer will open after the download.',
-  aboutApp: 'About RosterBell',
+  aboutApp: 'About TillMorn',
   aboutAppDetail: 'Version, source code, and privacy',
   alarmPermissions: 'Alarm permissions',
   alarmPermission: 'Alarm access',
@@ -264,7 +264,7 @@ const settingsEnglish: typeof settingsChinese = {
   fullScreenAlerts: 'Full-screen alerts',
   openFullScreenSettingsFailed: 'Couldn’t open full-screen alert settings',
   testAfterGrant: 'After granting access, run a test alarm to check how it rings.',
-  grantInSystemSettings: 'Allow RosterBell to ring in system settings.',
+  grantInSystemSettings: 'Allow TillMorn to ring in system settings.',
 };
 
 export const settingsCopy = {

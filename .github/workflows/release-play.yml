@@ -83,7 +83,7 @@ jobs:
       - name: Upload AAB artifact
         uses: actions/upload-artifact@v4
         with:
-          name: zhouerfuqi-aab-${{ steps.ver.outputs.version_name }}
+          name: tillmorn-aab-${{ steps.ver.outputs.version_name }}
           path: apps/mobile/android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
 

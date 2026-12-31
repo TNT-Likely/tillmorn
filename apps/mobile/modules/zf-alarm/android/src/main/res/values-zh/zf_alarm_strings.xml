@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="zf_alarm_brand">周而复起</string>
+    <string name="zf_alarm_brand">明早见</string>
     <string name="zf_alarm_name">闹钟</string>
     <string name="zf_alarm_ringing">响铃中 · 音量渐强</string>
     <string name="zf_alarm_snooze">稍后 9 分钟</string>

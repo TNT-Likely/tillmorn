@@ -6,15 +6,15 @@ import { systemMessages } from '../i18n/system';
 /**
  * 应用内自更新流水线:
  *   GitHub Release(tag 推送触发 CI 构建)
- *     → Release 资产: zhouerfuqi-<ver>.apk + update.json
+ *     → Release 资产: tillmorn-<ver>.apk + update.json
  *     → App: releases/latest API 找 update.json → 比对 versionCode
  *     → 下载 APK → FileProvider 拉起系统安装器
  */
 
 export const DEFAULT_UPDATE_SOURCE = {
-  // GitHub 仓库(TNT-Likely/zhouerfuqi);CI 推 tag 后自动出包
+  // GitHub 仓库(TNT-Likely/tillmorn);CI 推 tag 后自动出包
   owner: 'TNT-Likely',
-  repo: 'zhouerfuqi',
+  repo: 'tillmorn',
 };
 
 export interface UpdateInfo {
@@ -87,7 +87,7 @@ export async function downloadAndInstall(
   info: UpdateInfo,
   onProgress?: (pct: number) => void,
 ): Promise<void> {
-  const dest = `${FileSystem.cacheDirectory}zhouerfuqi-${info.versionName}.apk`;
+  const dest = `${FileSystem.cacheDirectory}tillmorn-${info.versionName}.apk`;
   const callback = FileSystem.createDownloadResumable(info.apkUrl, dest, {}, (p) => {
     const total = p.totalBytesExpectedToWrite || 1;
     onProgress?.(Math.round(((p.totalBytesWritten || 0) / total) * 100));

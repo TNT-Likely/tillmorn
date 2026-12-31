@@ -86,22 +86,22 @@ jobs:
         run: |
           mkdir -p Payload
           cp -R app.xcarchive/Products/Applications/app.app Payload/
-          zip -qry "zhouerfuqi-${VN}-unsigned.ipa" Payload
+          zip -qry "tillmorn-${VN}-unsigned.ipa" Payload
           rm -rf Payload
-          ls -lh "zhouerfuqi-${VN}-unsigned.ipa"
+          ls -lh "tillmorn-${VN}-unsigned.ipa"
 
       - name: Attach to GitHub Release (tag only)
         if: github.ref_type == 'tag'
         uses: softprops/action-gh-release@v2
         with:
-          files: apps/mobile/ios/build/zhouerfuqi-*-unsigned.ipa
+          files: apps/mobile/ios/build/tillmorn-*-unsigned.ipa
 
       - name: Upload workflow artifact (manual run)
         if: github.ref_type != 'tag'
         uses: actions/upload-artifact@v4
         with:
-          name: zhouerfuqi-unsigned-ipa
-          path: apps/mobile/ios/build/zhouerfuqi-*-unsigned.ipa
+          name: tillmorn-unsigned-ipa
+          path: apps/mobile/ios/build/tillmorn-*-unsigned.ipa
 
   testflight:
     # 签名构建并直传 TestFlight(与本地验证过的流程一致)

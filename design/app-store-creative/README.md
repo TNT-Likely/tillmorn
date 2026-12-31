@@ -1,8 +1,8 @@
-# RosterBell App Store artwork · 周而复起商店创意素材
+# TillMorn App Store artwork · 明早见商店创意素材
 
-The iOS 0.4.0 artwork pairs an ivory bell with a six-part blue dial. The six sections come from the app’s two-early, two-late, two-off rotation. In the header, layers of paper lead from midnight blue into sunrise. In search results, a ringing bell on the left sits beside the app’s actual next alarm.
+The TillMorn App Store artwork pairs an ivory bell with a six-part blue dial. The six sections come from the app’s two-early, two-late, two-off rotation. In the header, layers of paper lead from midnight blue into sunrise. In search results, a ringing bell on the left sits beside the app’s actual next alarm.
 
-这套素材为 iOS 0.4.0 商店页面设计。象牙白铃铛周围的六段蓝色表盘取自「两早、两晚、两休」的轮班循环。标题横幅用层叠纸景表现从深夜到破晓，搜索结果图把摇动的铃铛与首页真实的下次响铃并排展示。
+这套素材为明早见（TillMorn）App Store 商店页面设计。象牙白铃铛周围的六段蓝色表盘取自「两早、两晚、两休」的轮班循环。标题横幅用层叠纸景表现从深夜到破晓，搜索结果图把摇动的铃铛与首页真实的下次响铃并排展示。成品文件名沿用 `rosterwake-*.png` 以保持与渲染脚本 `Render.swift` 兼容。
 
 | Placement / 位置 | Language / 语言 | PNG (px) | Apple art safe area (x, y, w, h) / 核心安全区 | Export / 成品 |
 | --- | --- | --- | --- | --- |

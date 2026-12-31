@@ -45,7 +45,7 @@ export async function exportCalendar(groups: AlarmGroup[], start: string, days: 
       'END:VEVENT');
   }
   lines.push('END:VCALENDAR', '');
-  const uri = FileSystem.cacheDirectory + 'zhouerfuqi-' + start + '.ics';
+  const uri = FileSystem.cacheDirectory + 'tillmorn-' + start + '.ics';
   await FileSystem.writeAsStringAsync(uri, lines.map(fold).join('\r\n'));
   await Sharing.shareAsync(uri, { mimeType: 'text/calendar', UTI: 'com.apple.ical.ics', dialogTitle: copy.calendarShareTitle });
 }

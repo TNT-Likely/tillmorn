@@ -1,5 +1,6 @@
-# 周而复起 · 技术架构
+# 明早见（TillMorn）· 技术架构
 
+> 仓库：`https://github.com/TNT-Likely/tillmorn` · 内部核心包：`@zhouerfuqi/core`
 > v0.1 · 2026-11-14 · 配套:`packages/core`(已实现)、`design/index.html`(交互稿)
 > 状态:本文档描述 **M0 已落地 + M1/M2 目标形态**,标注 `[M0已实现]` / `[M1]` / `[M2]` / `[M3]`
 
@@ -49,7 +50,7 @@ flowchart TB
 ## 2. 目录结构(完整规划,✅=已存在)
 
 ```
-zhouerfuqi/
+tillmorn/
 ├── .github/workflows/
 │   ├── ci.yml                          # [M1] PR:core 测试 + typecheck
 │   └── release-apk.yml                 # [M1] tag → gradle assembleRelease → APK artifact(华为侧载主渠道)
@@ -128,7 +129,7 @@ zhouerfuqi/
 2. `src/` 逻辑层只能依赖 `core` 与 `gateway/types.ts` 的**接口**,不直接摸原生模块——notify-kit → AlarmKit → 自研引擎的替换不动上层;
 3. 路由层(`app/`)只做装配和跳转,业务规则一律下沉——响铃页被原生深链拉起时,`ring.tsx` 只是从 store 读"这次响的是哪条",不自己判断。
 
-## 3. 技术选型## 3. 技术选型
+## 3. 技术选型
 
 | 决策 | 选择 | 理由 | 备选/回退 |
 | --- | --- | --- | --- |

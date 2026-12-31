@@ -1,58 +1,61 @@
-# RosterBell · English (U.S.)
+# TillMorn · English (U.S.)
 
 ## App Store
 
 ### Name
 
-RosterBell: Shift Alarm
+TillMorn: Shift Alarm
 
 ### Subtitle
 
-Alternate Saturdays & shifts
+Rotating rosters & workdays
 
 ### Promotional text
 
-Keep weekday alarms on their weekly schedule, alternate Saturdays, or set a time for each shift. Change one date when your roster changes.
+Set alarms once for rotating shifts. 0.5 adds a 14-day rhythm view, 6 themes in light & dark mode, upgraded Home & Lock Screen widgets, and iPad & iPhone Duo layouts.
 
 ### Keywords
 
-workweek,rotation,roster,calendar,workday,days off,night,2 on 2 off,4 on 4 off
+schedule,calendar,workweek,nurse,night,early,late,cycle,rhythm,widget,saturday,biweekly,off,clock
 
 ### Description
 
-Work Monday through Friday and every other Saturday? Pick a working Saturday in RosterBell. Your weekday alarms repeat every week and your Saturday alarm repeats every two weeks.
+Work Monday through Friday and every other Saturday? Pick a working Saturday in TillMorn. Your weekday alarms repeat every week while your Saturday alarm rings every two weeks—no more toggling alarms every Friday night.
 
-For an early, early, late, late, off, off rotation, give the early and late shifts their own alarm times. You can set several alarms per shift or pick exact workdays on the calendar when you get a new roster each month.
+For an early, early, late, late, off, off rotation, give early and late shifts their own alarm times. Add multiple alarms to any shift, or pick exact workdays directly on the calendar when your new monthly roster arrives.
 
-When you cover a shift, choose the date on the monthly calendar. Change that day's alarm, add one to a day off, or restore the scheduled time later. The rest of the rotation continues as planned. Fixed workweek schedules can also follow mainland China's public holidays and official makeup workdays.
+Redesigned for clarity across every screen, Home now shows your next alarm, its system registration status, and a 14-day rhythm preview at a glance. The updated monthly calendar highlights workdays, days off, and one-off edits: tap any date to change that day's time, add an alarm to a day off, or restore the base pattern without disturbing the rest of your rotation. Fixed workweek schedules can also follow mainland China's public holidays and official makeup workdays.
 
-Check the first alarm before enabling a schedule. Home shows the next alarm and how it was scheduled. Settings has a 30-second lock-screen alarm test. On iOS 26 or later, RosterBell uses system alarms with your permission. Earlier versions use local notifications.
+Make TillMorn yours with 6 curated theme accents crafted for warm light and dark palettes. Adaptive layouts scale naturally across iPhone, iPad, split-screen multitasking, and iPhone Duo, while upgraded Home Screen and Lock Screen widgets keep your upcoming alarm and rhythm visible without opening the app.
 
-See the next alarm in the Home Screen widget, export a month as a calendar file, or back up your schedules to a JSON file. Your schedules stay on your device. No account is needed.
+Review the first scheduled alarm before turning a group on, and run a 30-second lock-screen alarm test anytime from Settings. On iOS 26 or later, TillMorn uses system alarms with your permission; earlier versions use local notifications.
+
+Export a month as a calendar file or save a local JSON backup you can restore later. Your schedules stay strictly on your device—no account, no ads, and no tracking.
 
 ## Google Play
 
 ### App name
 
-RosterBell: Shift Alarm
+TillMorn: Shift Alarm
 
 ### Short description
 
-Set alarms for rotating shifts and see when your next one will ring.
+Alarms for rotating shifts with a 14-day rhythm view, themes & widgets.
 
 ### Full description
 
-Rotating shifts make it easy to forget which alarm to set. With RosterBell, you set your shift pattern and the alarms for each kind of shift. RosterBell works out which alarm is due next.
+Rotating shifts make it easy to forget which alarm to turn on. With TillMorn, you set your shift pattern and the alarms for each shift once—Home shows your next alarm and a 14-day rhythm preview at a glance.
 
-• Start with weekdays, alternating Saturdays, or a rotation such as 2 on, 2 off.
-• Give early and late shifts their own alarm times, or pick individual dates on the calendar.
-• See your next alarm on the home screen widget and review your month in the app.
-• Skip one alarm or edit a single day while keeping the rest of your schedule.
-• Check alarm permissions and try a short lock-screen test in Settings. Exact alarms and full-screen ringing depend on your device and its permissions.
-• Export a schedule as a calendar file or keep a JSON backup you can restore later.
+• Flexible patterns: start with weekdays, alternating Saturdays, 2 on / 2 off, or any custom cycle—or pick exact workdays on the calendar.
+• Per-shift alarms: assign separate alarm times to early and late shifts, or add multiple alarms to a single shift.
+• Redesigned Home & Calendar: see your upcoming 14-day rhythm, skip a single alarm, or adjust one date when covering a shift without breaking the rest of your schedule.
+• Public holiday option: fixed workweek schedules can follow mainland China's public holidays and official makeup workdays.
+• Themes, widgets & adaptive layouts: choose from 6 curated theme accents in warm light and dark modes, check your next alarm from the upgraded Home Screen widget, and enjoy layouts adapted for phones, tablets, split-screen, and foldables.
+• Reliability check: inspect permissions and run a short lock-screen test in Settings. Exact alarms and full-screen ringing depend on your device and granted permissions.
+• Export & backup: export a schedule as a calendar file or save a JSON backup to restore anytime.
 
-Your schedules stay on your device. No account is needed.
+Local-first by design: your schedules stay on your device—no account, no ads, and no tracking.
 
-### Release notes for the first public version
+### Release notes (0.5.0)
 
-Set up a shift rotation, schedule alarms for each shift, and see what's next at a glance. Includes single-day changes, a lock-screen alarm test, a home screen widget, and calendar export. Available in English and Simplified Chinese.
+Welcome to TillMorn 0.5.0: redesigned Home and Calendar with a new 14-day rhythm preview, 6 curated theme accents in warm light and dark modes, upgraded Home Screen and Lock Screen widgets, and adaptive layouts for phones, tablets, split-screen, and foldables.

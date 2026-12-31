@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "RosterBell",
+    "name": "TillMorn",
     "slug": "zhouerfuqi",
-    "version": "0.4.1",
+    "version": "0.5.0",
     "scheme": "zhouerfuqi",
     "icon": "./assets/icon.png",
     "orientation": "default",
@@ -20,8 +20,8 @@
       "supportsTablet": true,
       "infoPlist": {
         "CFBundleAllowMixedLocalizations": true,
-        "NSAlarmKitUsageDescription": "RosterBell uses system alarms to ring at the times in your shift schedule.",
-        "NSPhotoLibraryUsageDescription": "Choose a photo to use as your avatar on the RosterBell home screen.",
+        "NSAlarmKitUsageDescription": "TillMorn uses system alarms to ring at the times in your shift schedule.",
+        "NSPhotoLibraryUsageDescription": "Choose a photo to use as your avatar on the TillMorn home screen.",
         "ITSAppUsesNonExemptEncryption": false
       }
     },
@@ -54,7 +54,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Choose a photo to use as your avatar on the RosterBell home screen.",
+          "photosPermission": "Choose a photo to use as your avatar on the TillMorn home screen.",
           "cameraPermission": false,
           "microphonePermission": false
         }

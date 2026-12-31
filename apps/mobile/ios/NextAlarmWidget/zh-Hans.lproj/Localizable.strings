@@ -1,11 +1,11 @@
 "widget.name" = "下一次响铃";
 "widget.caption" = "下次响铃";
 "widget.empty" = "近期暂无计划";
-"widget.description" = "在桌面查看周而复起的下一次计划响铃。";
+"widget.description" = "在桌面查看明早见的下一次计划响铃。";
 "widget.example" = "早班 · 起床";
 "widget.week" = "本周节奏";
 "widget.twoWeeks" = "未来两周";
-"widget.brand" = "周而复起";
+"widget.brand" = "明早见";
 "widget.next7Days" = "未来 7 天";
 "widget.today" = "今天";
 "widget.tomorrow" = "明天";

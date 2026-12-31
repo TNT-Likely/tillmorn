@@ -12,7 +12,7 @@ import { aboutCopy } from '@/i18n/support';
 import { useTheme } from '@/theme';
 import { getVersion } from '../modules/zf-update/src';
 
-const REPO = 'https://github.com/TNT-Likely/zhouerfuqi';
+const REPO = 'https://github.com/TNT-Likely/tillmorn';
 const ios = Platform.OS === 'ios';
 const beta = ios ? 'https://testflight.apple.com/join/9vNcHgha' : REPO + '/issues/1';
 
@@ -33,7 +33,7 @@ export default function AboutScreen() {
       })();
   const open = (url: string) => () => { void Linking.openURL(url).catch(() => setLinkFailed(true)); };
 
-  const versionSubtitle = version ? `RosterBell · v${version}` : 'RosterBell';
+  const versionSubtitle = version ? `TillMorn · v${version}` : 'TillMorn';
 
   return (
     <Sheet title={copy.title} variant="page">

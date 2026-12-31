@@ -1,10 +1,10 @@
 Pod::Spec.new do |s|
   s.name           = 'ZfAlarmIos'
   s.version        = '1.0.0'
-  s.summary        = '周而复起 iOS 闹钟网关:AlarmKit(iOS 26+)主路径 + UNUserNotificationCenter 通知降级'
+  s.summary        = '明早见 (TillMorn) iOS 闹钟网关:AlarmKit(iOS 26+)主路径 + UNUserNotificationCenter 通知降级'
   s.description    = s.summary
   s.author         = 'TNT-Likely'
-  s.homepage       = 'https://github.com/TNT-Likely/zhouerfuqi'
+  s.homepage       = 'https://github.com/TNT-Likely/tillmorn'
   s.license        = { :type => 'MIT' }
   s.platforms      = { :ios => '16.4' }
   s.source         = { :path => __dir__ }

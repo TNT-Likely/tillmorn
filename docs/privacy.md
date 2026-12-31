@@ -1,8 +1,8 @@
-# 周而复起 · 隐私政策
+# 明早见 · 隐私政策
 
-更新日期 2026-11-22
+更新日期 2026-12-31
 
-周而复起(以下简称"本应用")是一款本地优先的排班响铃闹钟。我们高度重视你的隐私:
+明早见(以下简称"本应用")是一款本地优先的排班响铃闹钟。我们高度重视你的隐私:
 
 ## 我们收集什么
 
@@ -30,15 +30,15 @@
 
 ## 联系方式
 
-问题与反馈:https://github.com/TNT-Likely/zhouerfuqi/issues
+问题与反馈:https://github.com/TNT-Likely/tillmorn/issues
 
 ---
 
 # Privacy Policy (English)
 
-Updated November 22, 2026
+Updated December 31, 2026
 
-**RosterBell (周而复起)** is a local-first shift-scheduling alarm app.
+**TillMorn (明早见)** is a local-first shift-scheduling alarm app.
 
 **We collect no personal data.** No accounts, no analytics, no ads, no trackers. All
 your schedules and settings stay on your device. When you choose an avatar, the
@@ -60,4 +60,4 @@ distribution only; the Google Play build does not include it).
 removes the app data on that device. Manage any files you exported in your device’s
 file manager.
 
-Contact: https://github.com/TNT-Likely/zhouerfuqi/issues
+Contact: https://github.com/TNT-Likely/tillmorn/issues
