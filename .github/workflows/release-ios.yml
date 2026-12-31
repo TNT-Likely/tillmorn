@@ -16,11 +16,14 @@ on:
 permissions:
   contents: write
 
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+
 jobs:
   unsigned-ipa:
     # unsigned 包:开源用户可自行签名;TestFlight 签名上传见 testflight job
     if: (github.ref_type == 'tag' && !contains(github.ref_name, '-')) || (github.ref_type != 'tag' && inputs.upload != true)
-    runs-on: macos-26
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v4
         with:
@@ -56,7 +59,7 @@ jobs:
       - name: Xcode / SDK info
         run: |
           xcodebuild -version
-          xcodebuild -showsdks | grep iphoneos || true
+          test "$(xcrun --sdk iphoneos --show-sdk-version)" = 27.2
 
       - name: Install pods
         working-directory: apps/mobile/ios
@@ -107,7 +110,7 @@ jobs:
     # 签名构建并直传 TestFlight(与本地验证过的流程一致)
     # secrets 命名遵循 ~/Documents/apple/README.md 账号级材料惯例
     if: github.ref_type == 'tag' || inputs.upload == true
-    runs-on: macos-26
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v4
         with:
@@ -141,7 +144,9 @@ jobs:
           echo "TestFlight build: $VN ($VC)"
 
       - name: Xcode / SDK info
-        run: xcodebuild -version && xcodebuild -showsdks | grep iphoneos || true
+        run: |
+          xcodebuild -version
+          test "$(xcrun --sdk iphoneos --show-sdk-version)" = 27.2
 
       - name: Install pods
         working-directory: apps/mobile/ios
@@ -163,9 +168,12 @@ jobs:
           security set-keychain-settings -t 54000 build.keychain
           security import /tmp/dist.p12 -k build.keychain -P "$P12_PASS" -T /usr/bin/codesign
           # WWDR 中间证书(Xcode 自带;账号证书链到 G3/2030 续期版)
-          WWDR=$(ls /Applications/Xcode*.app/Contents/SharedFrameworks/DVTFoundation.framework/Versions/A/Resources/AppleWWDRCA-2030.cer 2>/dev/null | head -1)
-          if [ -n "$WWDR" ]; then security import "$WWDR" -k build.keychain; else
-            security import /Applications/Xcode.app/Contents/SharedFrameworks/DVTFoundation.framework/Versions/A/Resources/AppleWWDRCAG6.cer -k build.keychain; fi
+          WWDR_DIR="${DEVELOPER_DIR%/Developer}/SharedFrameworks/DVTFoundation.framework/Versions/A/Resources"
+          if [ -f "$WWDR_DIR/AppleWWDRCA-2030.cer" ]; then
+            security import "$WWDR_DIR/AppleWWDRCA-2030.cer" -k build.keychain
+          else
+            security import "$WWDR_DIR/AppleWWDRCAG6.cer" -k build.keychain
+          fi
           security set-key-partition-list -S apple-tool:,apple: -s -k "$KC_PASS" build.keychain >/dev/null
           security list-keychains -d user -s ~/Library/Keychains/build.keychain-db $(security list-keychains -d user | tr -d ' ' | grep -v build.keychain)
           security find-identity -v -p codesigning build.keychain
