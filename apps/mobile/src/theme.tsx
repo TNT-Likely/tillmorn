@@ -3,52 +3,52 @@ import { useColorScheme } from 'react-native';
 import { usePrefs } from '@/stores/prefs';
 
 /**
- * 设计令牌 v2.1 —— 对齐 design/index.html v2.0「破晓时计」:
- * - 主题色可调:THEME_COLORS 调色板(默认「静海蓝」= 原主题蓝,不变),亮暗两态各自有适配值
- * - 外观模式:跟随系统 / 亮色 / 暗色(设置页可切,覆写系统)
- * - 中性表面沿用 v2 方案 D:暗色纯黑 scaffold + #1C1C1E surface + 主题色 30% 边框替代分割线
- * - accentSoft/heroBg/heroBorder 全部由当前主色派生(换肤即全 app 生效)
+ * v17 完整设计系统令牌 —— 所有颜色均由单一主题色(--acc)深浅派生:
+ * - 默认静海蓝 #1677FF,设置页提供 6 个精选非橙色主题(★)
+ * - 亮色:奶油暖白底 + 主题色微调深咖字 + 浅块/强调块 + 发光三段渐变主卡
+ * - 暗色:暖深棕底 + 暖白字(不用纯黑/冷灰)
+ * - 阴影、分割线、背景点缀、按钮与开关全部跟随当前主题色
  */
 export const THEME_COLORS = [
   { name: '静海蓝', light: '#1677FF', dark: '#4096FF' },
-  { name: '破晓琥珀', light: '#EA580C', dark: '#FB923C' },
-  { name: '松石青翠', light: '#0D9488', dark: '#2DD4BF' },
-  { name: '星夜靛蓝', light: '#4F46E5', dark: '#818CF8' },
-  { name: '赤陶暖砂', light: '#D94E34', dark: '#F47A60' },
+  { name: '深海蓝', light: '#1E4FA8', dark: '#5487E8' },
+  { name: '暮紫', light: '#6A5AE0', dark: '#9B8CFF' },
+  { name: '玫瑰', light: '#C8486E', dark: '#F07C9D' },
+  { name: '松绿', light: '#2E8466', dark: '#59C79B' },
+  { name: '墨青', light: '#1F6F8B', dark: '#4CC2D4' },
 ] as const;
 
-function rgba(hex: string, a: number): string {
-  const h = hex.replace('#', '');
-  const r = parseInt(h.slice(0, 2), 16);
-  const g = parseInt(h.slice(2, 4), 16);
-  const b = parseInt(h.slice(4, 6), 16);
-  return `rgba(${r},${g},${b},${a})`;
+type RGB = [number, number, number];
+
+function parseHex(hex: string): RGB {
+  const clean = hex.replace('#', '');
+  return [
+    parseInt(clean.slice(0, 2), 16),
+    parseInt(clean.slice(2, 4), 16),
+    parseInt(clean.slice(4, 6), 16),
+  ];
 }
 
-export const tokens = {
-  dark: {
-    bg: '#000000',
-    surface: '#1C1C1E',
-    surface2: '#2C2C2E',
-    text: '#F0F1ED',
-    text2: 'rgba(255,255,255,0.62)',
-    text3: 'rgba(255,255,255,0.40)',
-    onPrimary: '#FFFFFF',
-    green: '#34D399',
-    red: '#F87171',
-  },
-  light: {
-    bg: '#FAFAFA',
-    surface: '#FFFFFF',
-    surface2: '#F5F5F5',
-    text: '#25282C',
-    text2: 'rgba(0,0,0,0.54)',
-    text3: '#9CA3AF',
-    onPrimary: '#FFFFFF',
-    green: '#22C55E',
-    red: '#EF4444',
-  },
-} as const;
+function toHex([r, g, b]: RGB): string {
+  const clamp = (v: number) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+  return `#${clamp(r)}${clamp(g)}${clamp(b)}`;
+}
+
+/** CSS color-mix(in srgb, first (weight * 100)%, second) */
+export function mixHex(first: string, second: string, weight: number): string {
+  const [r1, g1, b1] = parseHex(first);
+  const [r2, g2, b2] = parseHex(second);
+  return toHex([
+    r1 * weight + r2 * (1 - weight),
+    g1 * weight + g2 * (1 - weight),
+    b1 * weight + b2 * (1 - weight),
+  ]);
+}
+
+export function rgba(hex: string, alpha: number): string {
+  const [r, g, b] = parseHex(hex);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
 
 export type Tokens = {
   scheme: 'light' | 'dark';
@@ -60,12 +60,43 @@ export type Tokens = {
   text2: string;
   text3: string;
   primary: string;
+  deep: string;
   onPrimary: string;
   accentSoft: string;
+  fill: string;
+  dotMuted: string;
   green: string;
   red: string;
   heroBg: string;
   heroBorder: string;
+  heroStart: string;
+  heroMid: string;
+  heroEnd: string;
+  heroInk: string;
+  heroMuted: string;
+  ringGradient: readonly [string, string, string, string];
+  cardShadow: string;
+  heroShadow: string;
+  accentShadow: string;
+  topAura: string;
+  themeName: string;
+  themeLight: string;
+  themeDark: string;
+  decorative: {
+    line: string;
+    lineStrong: string;
+    dot: string;
+    glow: string;
+    blobRight: string;
+    blobLeft: string;
+    blobWarm: string;
+  };
+  toast: {
+    bg: string;
+    ink: string;
+    muted: string;
+    accent: string;
+  };
   panel: {
     bg: string;
     surface: string;
@@ -87,65 +118,122 @@ export type Tokens = {
   };
 };
 
-const ThemeContext = createContext<Tokens>(buildTokens('dark', 0));
-
 function buildTokens(scheme: 'dark' | 'light', themeIdx: number): Tokens {
-  const base = tokens[scheme];
   const dark = scheme === 'dark';
-  const swatch = THEME_COLORS[themeIdx] ?? THEME_COLORS[0]!;
-  const primary = scheme === 'dark' ? swatch.dark : swatch.light;
-  const soft = scheme === 'dark' ? 0.16 : 0.10;
-  const heroA = scheme === 'dark' ? 0.14 : 0.09;
-  const heroB = scheme === 'dark' ? 0.34 : 0.24;
+  const safeThemeIdx = Number.isFinite(themeIdx)
+    ? Math.min(Math.max(Math.trunc(themeIdx), 0), THEME_COLORS.length - 1)
+    : 0;
+  const swatch = THEME_COLORS[safeThemeIdx] ?? THEME_COLORS[0]!;
+  // v17 uses the same rich accent hue for light & dark, with slightly lifted luminance for dark-mode accents.
+  const acc = swatch.light;
+  const primary = dark ? mixHex(swatch.light, swatch.dark, 0.55) : swatch.light;
+
+  const paper = dark ? mixHex(acc, '#15100D', 0.06) : mixHex(acc, '#FFF8EF', 0.05);
+  const card = dark ? mixHex(acc, '#211914', 0.08) : '#FFFCF8';
+  const ink = dark ? '#F7EDE4' : mixHex(acc, '#2E211A', 0.14);
+  const ink2 = dark ? 'rgba(247,237,228,0.62)' : rgba(ink, 0.62);
+  const ink3 = dark ? 'rgba(247,237,228,0.34)' : rgba(ink, 0.34);
+  const deep = dark ? mixHex(acc, '#FFE9D6', 0.50) : mixHex(acc, '#2B140A', 0.62);
+  const line = rgba(primary, dark ? 0.20 : 0.14);
+  const fill = rgba(primary, dark ? 0.15 : 0.09);
+  const soft = rgba(primary, dark ? 0.26 : 0.15);
+
+  const heroStart = mixHex(acc, '#1B1020', 0.88);
+  const heroMid = acc;
+  const heroEnd = dark ? mixHex(acc, '#FFE4CC', 0.56) : mixHex(acc, '#FFE4CC', 0.48);
+
+  const warn = dark ? '#F0937E' : '#B5452F';
+  const warnSoft = dark ? 'rgba(240,147,126,0.16)' : 'rgba(181,69,47,0.12)';
+
+  const cardShadowColor = rgba(mixHex(acc, '#3A1A00', 0.60), 0.16);
+  const heroShadowColor = rgba(acc, 0.34);
+  const accentShadowColor = rgba(acc, 0.36);
+
   return {
-    ...base,
     scheme,
+    bg: paper,
+    surface: card,
+    surface2: fill,
+    line,
+    text: ink,
+    text2: ink2,
+    text3: ink3,
     primary,
-    line: scheme === 'dark' ? rgba(primary, 0.30) : '#ECEEEF',
-    accentSoft: rgba(primary, soft),
-    heroBg: rgba(primary, heroA),
-    heroBorder: rgba(primary, heroB),
+    deep,
+    onPrimary: '#FFFFFF',
+    accentSoft: soft,
+    fill,
+    dotMuted: mixHex(primary, card, 0.46),
+    green: dark ? '#59C79B' : '#2E8466',
+    red: warn,
+    heroBg: rgba(primary, dark ? 0.18 : 0.10),
+    heroBorder: rgba(primary, dark ? 0.36 : 0.26),
+    heroStart,
+    heroMid,
+    heroEnd,
+    heroInk: '#FFFFFF',
+    heroMuted: 'rgba(255,255,255,0.82)',
+    ringGradient: [
+      mixHex(acc, '#120A14', 0.40),
+      mixHex(acc, '#000000', 0.85),
+      acc,
+      mixHex(acc, '#FFE4CC', 0.45),
+    ],
+    cardShadow: dark ? 'none' : `0px 10px 24px -16px ${cardShadowColor}`,
+    heroShadow: dark ? 'none' : `0px 20px 36px -22px ${heroShadowColor}`,
+    accentShadow: dark ? 'none' : `0px 8px 18px -8px ${accentShadowColor}`,
+    topAura: `radial-gradient(ellipse 130% 42% at 50% -8%, ${rgba(primary, dark ? 0.16 : 0.18)} 0%, transparent 62%)`,
+    themeName: swatch.name,
+    themeLight: swatch.light,
+    themeDark: swatch.dark,
+    decorative: {
+      line: rgba(primary, dark ? 0.16 : 0.22),
+      lineStrong: rgba(primary, dark ? 0.22 : 0.28),
+      dot: rgba(primary, dark ? 0.30 : 0.36),
+      glow: rgba(primary, dark ? 0.10 : 0.14),
+      blobRight: `radial-gradient(ellipse 55% 26% at 105% 30%, ${rgba(primary, dark ? 0.14 : 0.20)} 0%, transparent 70%)`,
+      blobLeft: `radial-gradient(ellipse 45% 22% at -5% 55%, ${rgba(primary, dark ? 0.06 : 0.09)} 0%, transparent 70%)`,
+      blobWarm: `radial-gradient(ellipse 70% 30% at -10% 100%, ${dark ? 'rgba(255,190,150,0.09)' : 'rgba(255,190,150,0.24)'} 0%, transparent 70%)`,
+    },
+    toast: {
+      bg: mixHex(acc, '#241A16', 0.10),
+      ink: '#F7EDE4',
+      muted: 'rgba(247,237,228,0.72)',
+      accent: mixHex(acc, '#FFFFFF', 0.45),
+    },
     panel: {
-      bg: dark ? '#0C0D10' : '#F6F4EF',
-      surface: dark ? '#16181D' : '#FFFFFF',
-      raised: dark ? '#20232B' : '#EFEDE7',
-      border: dark ? '#FFFFFF14' : '#1C191718',
-      muted: dark ? '#B5B6B9' : '#57534E',
-      action: blend(primary, dark ? '#FFFFFF' : '#35231A', dark ? 0.18 : 0.26),
-      onAction: dark ? '#16181D' : '#FFFFFF',
-      accent: blend(primary, dark ? '#FFFFFF' : '#30241C', dark ? 0.14 : 0.30),
-      scrim: dark ? '#090A0DBB' : '#28201D66',
-      danger: dark ? '#FBA6B5' : '#A52C42',
-      dangerSoft: dark ? '#FB718524' : '#E11D4817',
-      destructive: dark ? '#EE919F' : '#AA3048',
-      onDestructive: dark ? '#2A1119' : '#FFFFFF',
-      warning: dark ? '#FFCB89' : '#855018',
-      warningSoft: dark ? '#F7B15624' : '#AE661117',
-      success: dark ? '#88E3BE' : '#12664E',
-      successSoft: dark ? '#34D39924' : '#0596691A',
+      bg: paper,
+      surface: card,
+      raised: fill,
+      border: line,
+      muted: ink2,
+      action: primary,
+      onAction: '#FFFFFF',
+      accent: deep,
+      scrim: dark ? 'rgba(10,7,5,0.68)' : 'rgba(24,14,10,0.42)',
+      danger: warn,
+      dangerSoft: warnSoft,
+      destructive: warn,
+      onDestructive: '#FFFFFF',
+      warning: warn,
+      warningSoft: warnSoft,
+      success: dark ? '#6ED8AE' : '#237558',
+      successSoft: dark ? 'rgba(89,199,155,0.18)' : 'rgba(46,132,102,0.13)',
     },
   };
 }
 
-function blend(color: string, over: string, amount: number) {
-  const channels = [1, 3, 5].map((offset) => {
-    const first = parseInt(color.slice(offset, offset + 2), 16);
-    const second = parseInt(over.slice(offset, offset + 2), 16);
-    return Math.round(first * (1 - amount) + second * amount).toString(16).padStart(2, '0');
-  });
-  return `#${channels.join('')}`;
-}
+const ThemeContext = createContext<Tokens>(buildTokens('light', 0));
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const systemScheme = useColorScheme();
   const { themeIdx, mode } = usePrefs();
-  // 跟随系统时订阅系统变化;覆写时直接用偏好
   const [sysOverride, setSysOverride] = useState<'dark' | 'light'>(
-    systemScheme === 'light' ? 'light' : 'dark',
+    systemScheme === 'dark' ? 'dark' : 'light',
   );
 
   useEffect(() => {
-    setSysOverride(systemScheme === 'light' ? 'light' : 'dark');
+    setSysOverride(systemScheme === 'dark' ? 'dark' : 'light');
   }, [systemScheme]);
 
   const scheme = mode === 'system' ? sysOverride : mode;

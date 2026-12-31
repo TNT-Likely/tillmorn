@@ -62,7 +62,10 @@ export const aboutCopy = {
 const guideChinese = {
   title: '保活向导',
   lockScreenCheck: '锁屏响铃检查',
-  lockScreenCheckDetail: '不同机型的锁屏设置可能不同。可用下方试响检查实际表现。',
+  lockScreenCheckDetail: '不同机型的锁屏设置可能不同。可用试响检查实际表现。',
+  readinessSummary: (ready: number, missing: number) => missing === 0 ? `${ready} 项已全部就绪` : `${ready} 项已就绪，\n还差 ${missing} 项`,
+  startTest: '开始试响',
+  goEnable: '去开启',
   allowAlarmNotifications: '允许发出闹钟响铃通知',
   allowExactAlarms: '允许在排班设定的时刻触发',
   fullScreen: '锁屏全屏提醒',
@@ -95,7 +98,10 @@ const guideChinese = {
 const guideEnglish: typeof guideChinese = {
   title: 'Alarm setup guide',
   lockScreenCheck: 'Check lock screen alarms',
-  lockScreenCheckDetail: 'Lock screen settings vary by device. Run a test below to see how your alarm rings.',
+  lockScreenCheckDetail: 'Lock screen settings vary by device. Run a test to check how alarms ring.',
+  readinessSummary: (ready, missing) => missing === 0 ? `All ${ready} checks ready` : `${ready} ready,\n${missing} left to enable`,
+  startTest: 'Start test',
+  goEnable: 'Enable',
   allowAlarmNotifications: 'Allow alarm notifications',
   allowExactAlarms: 'Let alarms ring at the scheduled time',
   fullScreen: 'Full-screen lock screen alerts',

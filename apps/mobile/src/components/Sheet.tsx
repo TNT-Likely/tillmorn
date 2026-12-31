@@ -1,89 +1,117 @@
 import type { ReactNode } from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useLocale } from '@/i18n';
 import { commonCopy } from '@/i18n/settings';
 import { useTheme } from '@/theme';
+import { DecorativeBackdrop } from './DecorativeBackdrop';
+import { CircleIconButton } from './Panel';
 
 /**
- * 模态抽屉容器(v2.1 单主屏架构):
- * - 底部滑出的圆角抽屉(路由层 animation: slide_from_bottom)
- * - 抓握条 + 标题行 + 「完成」关闭,内容区由调用方传入(通常是 ScrollView)
- * - 月历 / 设置 / 关于三屏共用
+ * v17 统一二级页 / 抽屉容器:
+ * - 共享 DecorativeBackdrop(顶部晨光渐变 + 右上轨道 + 左上点阵)
+ * - 简洁顶栏:左侧圆形返回/关闭按钮,居中粗体标题,右侧可选操作
+ * - 无生硬线框与外框线条
  */
 export function Sheet({
   title,
   right,
   onClose,
   children,
-  appearance = 'default',
+  variant = 'page',
 }: {
-  title: string;
+  title?: string;
   right?: ReactNode;
   onClose?: () => void;
   children: ReactNode;
   appearance?: 'default' | 'panel';
+  variant?: 'page' | 'sheet';
 }) {
   const router = useRouter();
   const t = useTheme();
   const copy = commonCopy[useLocale()];
-  const panel = appearance === 'panel';
+  const close = onClose ?? (() => router.back());
+  const isSheet = variant === 'sheet';
+
   return (
-    <SafeAreaView edges={['top', 'bottom', 'left', 'right']}
-      style={[styles.host, { backgroundColor: panel ? t.panel.bg : t.bg }]}>
-      <View style={[styles.sheet, { backgroundColor: panel ? t.panel.bg : t.surface, borderColor: panel ? t.panel.border : t.line }]}>
-        <View style={[styles.handle, { backgroundColor: t.text3 }]} />
-        <View style={styles.head}>
-          <Text style={[styles.title, { color: t.text }]}>{title}</Text>
-          {right}
-          <Pressable
-            onPress={onClose ?? (() => router.back())}
-            style={[styles.done, { backgroundColor: t.accentSoft, borderColor: t.heroBorder }]}
-            accessibilityLabel={copy.closePage(title)}
-            accessibilityRole="button"
-          >
-            <Text style={{ color: t.panel.accent, fontSize: 12, fontWeight: '800' }}>{copy.done}</Text>
-          </Pressable>
-        </View>
-        {children}
-      </View>
-    </SafeAreaView>
+    <DecorativeBackdrop>
+      <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={styles.host}>
+        {isSheet ? <View style={[styles.handle, { backgroundColor: t.text3 }]} /> : null}
+        {title !== undefined ? (
+          <View style={styles.head}>
+            {isSheet ? (
+              <>
+                <Text accessibilityRole="header" style={[styles.sheetTitle, { color: t.text }]}>
+                  {title}
+                </Text>
+                {right}
+                <CircleIconButton
+                  icon="close"
+                  small
+                  accessibilityLabel={copy.closePage(title)}
+                  onPress={close}
+                />
+              </>
+            ) : (
+              <>
+                <CircleIconButton
+                  icon="chevron-back"
+                  accessibilityLabel={copy.closePage(title)}
+                  onPress={close}
+                />
+                <Text accessibilityRole="header" style={[styles.pageTitle, { color: t.text }]}>
+                  {title}
+                </Text>
+                <View style={styles.rightSlot}>{right}</View>
+              </>
+            )}
+          </View>
+        ) : null}
+        <View style={styles.body}>{children}</View>
+      </SafeAreaView>
+    </DecorativeBackdrop>
   );
 }
 
 const styles = StyleSheet.create({
   host: { flex: 1 },
-  sheet: {
-    flex: 1,
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
-    borderWidth: 1,
-    overflow: 'hidden',
-  },
   handle: {
     width: 38,
-    height: 4.5,
+    height: 5,
     borderRadius: 3,
     alignSelf: 'center',
     marginTop: 8,
-    opacity: 0.5,
+    marginBottom: 2,
+    opacity: 0.7,
   },
   head: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: 6,
-    minHeight: 46,
+    justifyContent: 'space-between',
+    gap: 10,
+    paddingHorizontal: 18,
+    paddingTop: 6,
+    paddingBottom: 8,
+    minHeight: 54,
   },
-  title: { fontSize: 17, fontWeight: '800', letterSpacing: -0.3, flex: 1 },
-  done: {
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    minHeight: 42,
+  pageTitle: {
+    flex: 1,
+    fontSize: 17,
+    fontWeight: '800',
+    textAlign: 'center',
+    letterSpacing: -0.2,
+  },
+  sheetTitle: {
+    flex: 1,
+    fontSize: 20,
+    fontWeight: '800',
+    letterSpacing: -0.3,
+  },
+  rightSlot: {
+    minWidth: 42,
+    alignItems: 'flex-end',
     justifyContent: 'center',
   },
+  body: { flex: 1 },
 });

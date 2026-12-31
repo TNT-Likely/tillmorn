@@ -13,13 +13,16 @@ export function TrialStatus({ compact = false }: { compact?: boolean }) {
   return trial ? <ActiveTrial key={trial.id} trial={trial} compact={compact} /> : null;
 }
 
-function ActiveTrial({ trial, compact }: {
+function ActiveTrial({
+  trial,
+  compact,
+}: {
   trial: NonNullable<ReturnType<typeof useScheduleState.getState>['trial']>;
   compact: boolean;
 }) {
   const clockNow = Date.now();
   const now = useClock(clockNow < trial.epochMs ? 1000 : clockNow < trial.epochMs + 120_000 ? 10_000 : null);
-  const theme = useTheme();
+  const t = useTheme();
   const locale = useLocale();
   const copy = alarmUiCopy[locale].trial;
   const notify = useFeedback();
@@ -29,29 +32,63 @@ function ActiveTrial({ trial, compact }: {
   const clock = clockLabel({ hour: date.getHours(), minute: date.getMinutes() }, locale);
   if (!seconds && (compact || now > trial.epochMs + 120_000)) return null;
   return (
-    <View style={[styles.card, { backgroundColor: theme.accentSoft, borderColor: theme.heroBorder }]}>
+    <View style={[styles.card, { backgroundColor: t.surface, boxShadow: t.cardShadow }]}>
+      <View style={[styles.badge, { backgroundColor: t.accentSoft }]}>
+        <Text style={[styles.badgeNum, { color: t.deep }]}>{seconds}</Text>
+      </View>
       <View style={styles.copy}>
-        <Text style={[styles.title, { color: theme.text }]}>
+        <Text style={[styles.title, { color: t.text }]}>
           {seconds ? copy.countdown(seconds) : copy.elapsed}
         </Text>
-        <Text style={{ color: theme.panel.muted, fontSize: 13 }}>
-          {seconds ? copy.atTime(clock) + ' · ' + (trial.delivery === 'notification' ? copy.viaNotification : copy.lockToObserve)
+        <Text style={[styles.detail, { color: t.text2 }]}>
+          {seconds
+            ? `${copy.atTime(clock)} · ${trial.delivery === 'notification' ? copy.viaNotification : copy.lockToObserve}`
             : copy.elapsedDetail}
         </Text>
       </View>
-      {seconds ? <PanelButton label={busy ? copy.canceling : copy.cancel} variant="text" disabled={busy} onPress={() => {
-        setBusy(true);
-        void cancelTestRing(trial.id).then(() => notify(copy.canceled), () => {
-          notify(copy.cancelFailed, copy.tryAgain, 'error', 'alert-circle-outline');
-          setBusy(false);
-        });
-      }} /> : null}
+      {seconds ? (
+        <PanelButton
+          label={busy ? copy.canceling : copy.cancel}
+          variant="text"
+          compact
+          disabled={busy}
+          onPress={() => {
+            setBusy(true);
+            void cancelTestRing(trial.id).then(
+              () => notify(copy.canceled),
+              () => {
+                notify(copy.cancelFailed, copy.tryAgain, 'error', 'alert-circle-outline');
+                setBusy(false);
+              },
+            );
+          }}
+        />
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: 17, padding: 11, flexDirection: 'row', alignItems: 'center', gap: 7 },
-  copy: { flex: 1, gap: 3 },
-  title: { fontSize: 15, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  card: {
+    borderRadius: 20,
+    padding: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  badge: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeNum: {
+    fontSize: 15,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  copy: { flex: 1, gap: 2 },
+  title: { fontSize: 14.5, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  detail: { fontSize: 12, fontWeight: '600' },
 });

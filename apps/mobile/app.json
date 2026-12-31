@@ -5,7 +5,7 @@
     "version": "0.4.1",
     "scheme": "zhouerfuqi",
     "icon": "./assets/icon.png",
-    "orientation": "portrait",
+    "orientation": "default",
     "newArchEnabled": true,
     "userInterfaceStyle": "automatic",
     "platforms": [
@@ -17,7 +17,7 @@
     },
     "ios": {
       "bundleIdentifier": "com.tntlikely.zhouerfuqi",
-      "supportsTablet": false,
+      "supportsTablet": true,
       "infoPlist": {
         "CFBundleAllowMixedLocalizations": true,
         "NSAlarmKitUsageDescription": "RosterBell uses system alarms to ring at the times in your shift schedule.",

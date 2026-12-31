@@ -5,10 +5,22 @@ import { useLocale } from '@/i18n';
 import { planningMessages } from '@/i18n/planning';
 import { clockLabel } from '@/lib/clock';
 import { useTheme } from '@/theme';
-import { PanelButton } from './Panel';
 
-export function AlarmTimeRows({ times, onEdit, onAdd, onRemove }: {
+/**
+ * v17 响铃时间分组卡片列表:
+ * - 单张白卡 + 细分割线
+ * - 左侧柔和标签块(班次字或铃铛图标) + 20pt 细体时间 + 标签说明 + 右侧移除
+ * - 底部一体式「+ 添加响铃」行
+ */
+export function AlarmTimeRows({
+  times,
+  tag,
+  onEdit,
+  onAdd,
+  onRemove,
+}: {
   times: AlarmTime[];
+  tag?: string;
   onEdit: (time: AlarmTime) => void;
   onAdd: () => void;
   onRemove: (id: string) => void;
@@ -16,35 +28,131 @@ export function AlarmTimeRows({ times, onEdit, onAdd, onRemove }: {
   const t = useTheme();
   const locale = useLocale();
   const { editor } = planningMessages[locale];
+
   return (
-    <View style={styles.list}>
-      {times.map((time) => {
+    <View style={[styles.list, { backgroundColor: t.surface, boxShadow: t.cardShadow }]}>
+      {times.map((time, index) => {
         const label = clockLabel(time, locale);
         return (
-          <View key={time.id} style={[styles.row, { backgroundColor: t.panel.raised, borderColor: t.panel.border }]}>
-            <Pressable accessibilityRole="button" accessibilityLabel={editor.editTimeLabel(label, time.label)}
-              onPress={() => onEdit(time)} style={styles.content}>
-              <Text style={[styles.clock, { color: t.text }]}>{label}</Text>
-              {time.label ? <Text style={[styles.label, { color: t.panel.muted }]}>{time.label}</Text> : null}
-              <Ionicons name="create-outline" size={17} color={t.panel.accent} />
+          <View
+            key={time.id}
+            style={[
+              styles.row,
+              index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.line },
+            ]}
+          >
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={editor.editTimeLabel(label, time.label)}
+              onPress={() => onEdit(time)}
+              style={({ pressed }) => [styles.content, pressed && { opacity: 0.72 }]}
+            >
+              <View style={[styles.tagBox, { backgroundColor: t.accentSoft }]}>
+                {tag ? (
+                  <Text style={[styles.tagText, { color: t.deep }]}>{tag}</Text>
+                ) : (
+                  <Ionicons name="notifications-outline" size={16} color={t.deep} />
+                )}
+              </View>
+              <View style={styles.info}>
+                <Text style={[styles.clock, { color: t.text }]}>{label}</Text>
+                {time.label ? (
+                  <Text numberOfLines={1} style={[styles.label, { color: t.text2 }]}>
+                    {time.label}
+                  </Text>
+                ) : null}
+              </View>
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel={editor.removeTimeLabel(label)}
-              onPress={() => onRemove(time.id)} style={styles.remove}>
-              <Ionicons name="close-outline" size={20} color={t.panel.danger} />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={editor.removeTimeLabel(label)}
+              onPress={() => onRemove(time.id)}
+              style={({ pressed }) => [styles.remove, pressed && { opacity: 0.65 }]}
+            >
+              <Ionicons name="close" size={17} color={t.text3} />
             </Pressable>
           </View>
         );
       })}
-      <PanelButton label={editor.addAlarm} icon="add" onPress={onAdd} />
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={editor.addAlarm}
+        onPress={onAdd}
+        style={({ pressed }) => [
+          styles.addRow,
+          times.length > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.line },
+          pressed && { backgroundColor: t.fill },
+        ]}
+      >
+        <Ionicons name="add" size={16} color={t.deep} />
+        <Text style={[styles.addText, { color: t.deep }]}>{editor.addAlarm}</Text>
+      </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  list: { gap: 7 },
-  row: { flexDirection: 'row', alignItems: 'stretch', borderWidth: 1, borderRadius: 13 },
-  content: { flex: 1, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 7, padding: 10, minHeight: 50 },
-  clock: { fontSize: 21, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  label: { fontSize: 13, flexShrink: 1 },
-  remove: { minWidth: 46, alignItems: 'center', justifyContent: 'center' },
+  list: {
+    borderRadius: 22,
+    overflow: 'hidden',
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  content: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 13,
+    minHeight: 58,
+  },
+  tagBox: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tagText: {
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  info: {
+    flex: 1,
+    minWidth: 0,
+  },
+  clock: {
+    fontSize: 22,
+    fontWeight: '300',
+    fontVariant: ['tabular-nums'],
+    letterSpacing: -0.4,
+  },
+  label: {
+    fontSize: 12,
+    fontWeight: '600',
+    marginTop: 2,
+  },
+  remove: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 4,
+  },
+  addRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    minHeight: 48,
+    paddingHorizontal: 16,
+  },
+  addText: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
 });

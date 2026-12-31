@@ -5,4 +5,6 @@
     <string name="zf_widget_empty">No upcoming alarms</string>
     <string name="zf_widget_description">See your next RosterBell alarm. Tap to open the app.</string>
     <string name="zf_widget_accessibility">%1$s, %2$s, %3$s, %4$s</string>
+    <string name="zf_widget_more">+%1$d more</string>
+    <string name="zf_widget_no_days">No upcoming shifts</string>
 </resources>

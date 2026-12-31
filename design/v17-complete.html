@@ -1,0 +1,982 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>周而复起 · v17 完整设计稿(iPhone / iPad / 分屏 / 折叠与双屏 / 小组件)</title>
+<style>
+  :root {
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+    --acc: #1677FF;
+  }
+  /* 主题令牌:全部由 --acc 派生(换主题色即全局生效) */
+  .scr, .tok, .wt {
+    --deep: color-mix(in srgb, var(--acc) 62%, #2B140A);
+    --paper: color-mix(in srgb, var(--acc) 5%, #FFF8EF);
+    --card: #FFFCF8;
+    --ink: color-mix(in srgb, var(--acc) 14%, #2E211A);
+    --ink2: color-mix(in srgb, var(--acc) 10%, rgba(46,33,26,.62));
+    --ink3: color-mix(in srgb, var(--acc) 10%, rgba(46,33,26,.32));
+    --line: color-mix(in srgb, var(--acc) 14%, transparent);
+    --fill: color-mix(in srgb, var(--acc) 9%, transparent);
+    --soft: color-mix(in srgb, var(--acc) 15%, transparent);
+    --shadow: 0 10px 24px -20px color-mix(in srgb, var(--acc) 60%, #3a1a00);
+    --hero: linear-gradient(160deg, color-mix(in srgb, var(--acc) 88%, #1B1020) 0%, var(--acc) 42%, color-mix(in srgb, var(--acc) 48%, #FFE4CC) 100%);
+    --warn: #B5452F; --warnSoft: rgba(181,69,47,.12);
+  }
+  .scr.dark, .dark-all .scr.auto, .tok.dark, .wt.dark {
+    --paper: color-mix(in srgb, var(--acc) 6%, #15100D);
+    --card: color-mix(in srgb, var(--acc) 8%, #211914);
+    --ink: #F7EDE4; --ink2: rgba(247,237,228,.6); --ink3: rgba(247,237,228,.3);
+    --line: color-mix(in srgb, var(--acc) 20%, transparent);
+    --fill: color-mix(in srgb, var(--acc) 15%, transparent);
+    --soft: color-mix(in srgb, var(--acc) 26%, transparent);
+    --deep: color-mix(in srgb, var(--acc) 50%, #FFE9D6);
+    --shadow: none; --warn: #F0937E; --warnSoft: rgba(240,147,126,.16);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: var(--font); background: #17120F; color: #EFE7E0; -webkit-font-smoothing: antialiased; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* ---------- 页面框架 ---------- */
+  .nav { position: sticky; top: 0; z-index: 100; display: flex; align-items: center; gap: 18px; padding: 12px 32px; background: rgba(23,18,15,.86); backdrop-filter: blur(16px); border-bottom: 1px solid rgba(255,255,255,.06); flex-wrap: wrap; }
+  .nav .logo { font-weight: 800; font-size: 15px; margin-right: 8px; }
+  .nav a { color: rgba(255,255,255,.62); text-decoration: none; font-size: 13px; font-weight: 600; }
+  .nav a:hover { color: #fff; }
+  .nav .sp { flex: 1; }
+  .ctl { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: rgba(255,255,255,.55); }
+  .ctl button.sw { width: 18px; height: 18px; border-radius: 50%; border: 2px solid transparent; padding: 0; cursor: pointer; }
+  .ctl button.sw.on { border-color: #fff; }
+  .ctl .tg { display: inline-flex; background: rgba(255,255,255,.07); border-radius: 10px; padding: 2px; }
+  .ctl .tg button { border: 0; background: transparent; color: rgba(255,255,255,.6); font: inherit; font-weight: 700; padding: 5px 10px; border-radius: 8px; cursor: pointer; }
+  .ctl .tg button.on { background: rgba(255,255,255,.14); color: #fff; }
+  .wrap { max-width: 1440px; margin: 0 auto; padding: 0 32px; }
+  section.block { padding: 56px 0 24px; }
+  .bh { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 28px; flex-wrap: wrap; }
+  .bh h2 { margin: 0; font-size: 34px; letter-spacing: -.02em; }
+  .bh h2 small { display: block; font-size: 12px; letter-spacing: .2em; color: rgba(255,255,255,.4); font-weight: 600; margin-bottom: 8px; }
+  .bh p { margin: 0; max-width: 620px; font-size: 14px; line-height: 1.75; color: rgba(255,255,255,.6); }
+  .hero-intro h1 { font-size: 50px; line-height: 1.08; margin: 48px 0 14px; letter-spacing: -.02em; }
+  .hero-intro h1 em { font-style: normal; color: color-mix(in srgb, var(--acc) 60%, #fff); }
+  .hero-intro p { max-width: 760px; font-size: 15px; line-height: 1.8; color: rgba(255,255,255,.64); margin: 0; }
+  .stage { display: flex; flex-wrap: wrap; gap: 48px 36px; justify-content: center; align-items: flex-start; }
+  figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  figcaption { font-size: 12.5px; color: rgba(255,255,255,.56); text-align: center; max-width: 380px; line-height: 1.6; }
+  figcaption b { color: #fff; margin-right: 6px; }
+  figure.wide figcaption { max-width: 760px; }
+
+  /* ---------- 设备 ---------- */
+  .phone { width: 390px; height: 844px; border-radius: 56px; padding: 11px; background: linear-gradient(145deg, #3a3842, #17161c); box-shadow: 0 40px 80px -30px rgba(0,0,0,.8), 0 0 0 1px rgba(255,255,255,.08) inset; flex: none; }
+  .phone.long { height: auto; }
+  .phone.long .scr { min-height: 822px; padding-bottom: 40px; }
+  .ipad { border-radius: 38px; padding: 14px; background: linear-gradient(145deg, #3a3842, #17161c); box-shadow: 0 40px 80px -30px rgba(0,0,0,.8), 0 0 0 1px rgba(255,255,255,.08) inset; flex: none; }
+  .ipad.land { width: 1208px; height: 848px; } .ipad.port { width: 848px; height: 1208px; }
+  .ipad > .scr, .ipad .split > .scr { border-radius: 26px; }
+  .fold { width: 900px; height: 1020px; border-radius: 34px; padding: 12px; background: linear-gradient(145deg, #3a3842, #17161c); box-shadow: 0 40px 80px -30px rgba(0,0,0,.8); position: relative; flex: none; }
+  .fold::after { content: ""; position: absolute; top: 12px; bottom: 12px; left: 50%; width: 10px; margin-left: -5px; background: linear-gradient(90deg, transparent, rgba(0,0,0,.08), transparent); pointer-events: none; z-index: 60; }
+  .duo { display: flex; gap: 0; padding: 14px; border-radius: 30px; background: linear-gradient(145deg, #3a3842, #17161c); box-shadow: 0 40px 80px -30px rgba(0,0,0,.8); flex: none; }
+  .duo .half { width: 540px; height: 720px; border-radius: 12px; overflow: hidden; }
+  .duo .hinge { width: 26px; background: linear-gradient(90deg, #1b1a20, #3c3a44 50%, #1b1a20); margin: -14px 0; }
+  .zoom-ipad { zoom: .7; } .zoom-fold { zoom: .78; } .zoom-duo { zoom: .82; } .zoom-phone { zoom: .86; }
+
+  .scr { width: 100%; height: 100%; border-radius: 46px; overflow: hidden; position: relative; color: var(--ink);
+    background: radial-gradient(130% 42% at 50% -8%, color-mix(in srgb, var(--acc) 18%, transparent), transparent 62%), var(--paper); }
+  .fold .scr { border-radius: 24px; } .duo .scr { border-radius: 0; }
+  .island { position: absolute; top: 11px; left: 50%; transform: translateX(-50%); width: 120px; height: 35px; background: #000; border-radius: 20px; z-index: 70; }
+  .status { height: 50px; display: flex; align-items: center; justify-content: space-between; padding: 6px 30px 0 34px; font-size: 16px; font-weight: 600; position: relative; z-index: 20; }
+  .status.sm { height: 32px; padding: 4px 24px 0; font-size: 13px; }
+  .status .sys { display: flex; gap: 6px; align-items: center; }
+  .home-ind { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 134px; height: 5px; border-radius: 3px; background: var(--ink); opacity: .8; z-index: 80; }
+  .body { padding: 6px 18px 0; display: flex; flex-direction: column; gap: 14px; position: relative; z-index: 1; }
+
+  /* ---------- 背景点缀 ---------- */
+  .deco { position: absolute; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+  .deco .blob { position: absolute; inset: 0;
+    background: radial-gradient(55% 26% at 105% 30%, color-mix(in srgb, var(--acc) 20%, transparent), transparent 70%),
+                radial-gradient(45% 22% at -5% 55%, color-mix(in srgb, var(--acc) 9%, transparent), transparent 70%),
+                radial-gradient(70% 30% at -10% 100%, rgba(255,190,150,.24), transparent 70%); }
+  .deco .dots { position: absolute; top: 40px; left: 0; width: 220px; height: 200px; opacity: .9;
+    background-image: radial-gradient(color-mix(in srgb, var(--acc) 26%, transparent) 1.1px, transparent 1.5px); background-size: 16px 16px;
+    -webkit-mask-image: radial-gradient(circle at 0% 0%, #000 0, transparent 70%); mask-image: radial-gradient(circle at 0% 0%, #000 0, transparent 70%); }
+  .deco svg { position: absolute; top: -150px; right: -170px; }
+  .dark .deco .blob, .dark-all .auto .deco .blob { opacity: .7; }
+  .hero > .horb { position: absolute; left: -70px; bottom: -120px; pointer-events: none; }
+  .no-deco .deco, .no-deco .horb { display: none; }
+  .ip { z-index: 1; }
+
+  /* ---------- 组件 ---------- */
+  .topbar { display: flex; align-items: center; gap: 10px; padding-top: 4px; }
+  .topbar .titles { flex: 1; min-width: 0; }
+  .topbar .date { font-size: 13px; font-weight: 600; color: var(--ink2); }
+  .topbar .brand { font-size: 24px; font-weight: 800; letter-spacing: -.01em; margin-top: 1px; }
+  .rbtn { width: 42px; height: 42px; border-radius: 21px; display: grid; place-items: center; background: var(--acc); color: #fff; box-shadow: 0 8px 18px -8px var(--acc); flex: none; }
+  .gbtn { width: 42px; height: 42px; border-radius: 21px; background: var(--card); display: grid; place-items: center; color: var(--deep); box-shadow: inset 0 0 0 1px var(--line); flex: none; }
+  .gbtn.sm, .rbtn.sm { width: 36px; height: 36px; }
+
+  .hero { position: relative; border-radius: 30px; padding: 18px 20px 16px; color: #fff; overflow: hidden; background: var(--hero); box-shadow: 0 22px 40px -26px var(--acc); }
+  .hero .glow { position: absolute; right: -80px; bottom: -110px; width: 280px; height: 280px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.5) 0 14%, rgba(255,255,255,.16) 34%, transparent 66%); }
+  .hero > * { position: relative; }
+  .hero .row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; }
+  .hero .row span:first-child { opacity: .85; }
+  .hero .bigtime { font-weight: 200; letter-spacing: -.045em; line-height: 1; margin: 14px 0 6px -4px; }
+  .hero .meta { font-size: 16px; font-weight: 700; }
+  .hero .meta span { opacity: .7; font-weight: 600; }
+  .hero .foot { display: flex; align-items: center; justify-content: space-between; margin-top: 18px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.25); font-size: 13px; font-weight: 600; }
+  .hero .foot .ok { display: flex; align-items: center; gap: 6px; opacity: .9; }
+  .hero .foot .skip { font-weight: 800; display: flex; align-items: center; gap: 4px; }
+  .hero .dial { position: absolute; right: 18px; top: 56px; }
+  .hero.warn .foot .ok { background: rgba(255,255,255,.95); color: var(--warn); padding: 5px 10px; border-radius: 12px; opacity: 1; font-weight: 800; }
+
+  .card { background: var(--card); border-radius: 24px; padding: 16px; box-shadow: var(--shadow); }
+  .sechead { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
+  .sechead b { font-size: 15px; font-weight: 800; }
+  .sechead a { font-size: 13px; font-weight: 700; color: var(--ink2); display: inline-flex; align-items: center; gap: 2px; }
+
+  .plot { position: relative; display: grid; padding-right: 26px; }
+  .plot .guides { position: absolute; left: 0; right: 0; top: 0; height: 72px; pointer-events: none; }
+  .plot .guides div { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--line); }
+  .plot .guides span { position: absolute; right: 0; transform: translateY(-50%); font-size: 9.5px; font-weight: 700; color: var(--ink3); background: var(--card); padding-left: 3px; }
+  .plot .col { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .plot .track { position: relative; width: 100%; height: 72px; }
+  .plot .track::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--fill); }
+  .plot .track.rest::before { background: transparent; }
+  .plot .dot { position: absolute; left: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: color-mix(in srgb, var(--acc) 45%, var(--card)); }
+  .plot .dot.next { width: 12px; height: 12px; margin: -6px 0 0 -6px; background: var(--acc); box-shadow: 0 0 0 4px var(--soft); }
+  .plot .lbl { font-size: 10.5px; font-weight: 700; color: var(--ink2); line-height: 1; }
+  .plot .lbl.rest { color: var(--ink3); }
+  .plot .dn { font-size: 12px; font-weight: 700; line-height: 1; width: 20px; height: 20px; border-radius: 10px; display: grid; place-items: center; }
+  .plot .dn.today { background: var(--acc); color: #fff; }
+
+  .list { background: var(--card); border-radius: 22px; overflow: hidden; box-shadow: var(--shadow); }
+  .item { padding: 14px 16px; display: flex; align-items: center; gap: 12px; }
+  .item + .item { border-top: 1px solid var(--line); }
+  .item .main { flex: 1; min-width: 0; }
+  .item .name { font-size: 16px; font-weight: 800; }
+  .item .desc { font-size: 12.5px; color: var(--ink2); font-weight: 600; margin-top: 3px; }
+  .item .times { margin-top: 8px; display: flex; gap: 14px; font-size: 20px; font-weight: 300; letter-spacing: -.01em; }
+  .item .times small { font-size: 11.5px; font-weight: 700; color: var(--ink2); margin-left: 4px; letter-spacing: 0; }
+  .item .times .on { color: var(--acc); font-weight: 500; }
+  .item.off .name, .item.off .times { opacity: .4; }
+  .switch { width: 48px; height: 29px; border-radius: 15px; background: var(--acc); position: relative; flex: none; }
+  .switch::after { content: ""; position: absolute; width: 25px; height: 25px; border-radius: 13px; background: #fff; top: 2px; right: 2px; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+  .switch.off { background: var(--fill); box-shadow: inset 0 0 0 1px var(--line); }
+  .switch.off::after { right: auto; left: 2px; }
+  .sec-t { font-size: 13px; font-weight: 700; color: var(--ink2); padding: 6px 4px 0; display: flex; justify-content: space-between; align-items: center; }
+  .sec-f { font-size: 12px; font-weight: 600; color: var(--ink3); padding: 0 6px; line-height: 1.6; margin-top: -6px; }
+
+  .row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; min-height: 56px; }
+  .row + .row { border-top: 1px solid var(--line); }
+  .row .tile { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--soft); color: var(--deep); flex: none; }
+  .row .tile.warn { background: var(--warnSoft); color: var(--warn); }
+  .row .tx { flex: 1; min-width: 0; }
+  .row .tx b { display: block; font-size: 15px; font-weight: 700; }
+  .row .tx span { display: block; font-size: 12px; font-weight: 600; color: var(--ink2); margin-top: 2px; line-height: 1.45; }
+  .row .rt { font-size: 13px; font-weight: 700; color: var(--ink2); display: flex; align-items: center; gap: 4px; }
+  .row .rt.ok { color: var(--deep); } .row .rt.warn { color: var(--warn); }
+  .row.sel { background: var(--soft); }
+
+  .segs { display: flex; background: var(--fill); padding: 3px; border-radius: 14px; }
+  .segs span { flex: 1; text-align: center; font-size: 13px; font-weight: 700; color: var(--ink2); padding: 8px 4px; border-radius: 11px; white-space: nowrap; }
+  .segs span.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .btn { height: 46px; border-radius: 23px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; font-weight: 800; background: var(--fill); color: var(--deep); padding: 0 18px; }
+  .btn.solid { background: var(--acc); color: #fff; }
+  .btn.text { background: transparent; }
+  .btn.danger { background: var(--warnSoft); color: var(--warn); }
+  .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .chip { display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 12px; border-radius: 16px; background: var(--fill); color: var(--deep); font-size: 13px; font-weight: 700; }
+  .chip.on { background: var(--acc); color: #fff; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .field { background: var(--card); border-radius: 18px; padding: 0 16px; height: 52px; display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 600; box-shadow: var(--shadow); }
+  .field span { color: var(--ink2); font-size: 13px; font-weight: 700; }
+  .navbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .navbar b { font-size: 17px; font-weight: 800; }
+  .navbar .act { font-size: 15px; font-weight: 800; color: var(--acc); }
+
+  /* 月历 */
+  .mhead { display: flex; align-items: center; justify-content: space-between; }
+  .mhead .m { font-size: 30px; font-weight: 300; letter-spacing: -.02em; }
+  .mhead .m b { font-weight: 800; letter-spacing: 0; font-size: 22px; margin-right: 8px; }
+  .navs { display: flex; gap: 6px; }
+  .ghost { height: 34px; padding: 0 12px; border-radius: 17px; background: var(--card); font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; box-shadow: var(--shadow); }
+  .filter { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 700; color: var(--ink2); }
+  .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 6px; }
+  .cal .wh { text-align: center; font-size: 11px; font-weight: 700; color: var(--ink3); padding-bottom: 4px; }
+  .cal .c { height: 50px; display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; }
+  .cal .c .n { width: 34px; height: 34px; border-radius: 17px; display: grid; place-items: center; font-size: 15px; font-weight: 600; background: var(--fill); color: var(--deep); }
+  .cal .c .l { font-size: 10px; font-weight: 700; color: var(--ink2); line-height: 1; }
+  .cal .c.rest .n { background: transparent; color: var(--ink3); }
+  .cal .c.today .n { box-shadow: inset 0 0 0 1.5px var(--acc); font-weight: 800; }
+  .cal .c.sel .n, .cal .c.pick .n { background: var(--acc); color: #fff; font-weight: 800; }
+  .cal .c.sel .l { color: var(--acc); }
+  .cal .c.skip .l { text-decoration: line-through; color: var(--ink3); }
+  .cal .c.past .n { opacity: .45; }
+  .cal .c .h { position: absolute; top: -2px; right: 4px; font-size: 8.5px; font-weight: 800; color: var(--ink3); }
+  .cal.select .c .n { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+  .cal.select .c.pick .n { background: var(--acc); color: #fff; box-shadow: none; }
+  /* 大号月历(iPad / 折叠屏) */
+  .cal.lg { row-gap: 8px; column-gap: 8px; }
+  .cal.lg .c { height: auto; min-height: 60px; align-items: stretch; justify-content: space-between; padding: 8px 10px; border-radius: 15px; background: var(--fill); gap: 4px; }
+  .cal.lg .c .n { width: auto; height: auto; background: none !important; box-shadow: none !important; display: block; font-size: 17px; text-align: left; color: var(--deep); }
+  .cal.lg .c .l { font-size: 12px; font-weight: 600; color: var(--ink2); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; }
+  .cal.lg .c .k { position: absolute; top: 9px; right: 10px; font-size: 11.5px; font-weight: 800; color: var(--deep); }
+  .cal.lg .c.sel .k { color: #fff; }
+  .cal.lg .c.rest { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+  .cal.lg .c.rest .n { color: var(--ink3); }
+  .cal.lg .c.today { box-shadow: inset 0 0 0 2px var(--acc); }
+  .cal.lg .c.sel { background: var(--acc); }
+  .cal.lg .c.sel .n, .cal.lg .c.sel .l { color: #fff; }
+  .cal.lg .c .h { top: 8px; right: 10px; }
+  .cal.lg .empty { min-height: 60px; }
+
+  .dayc { background: var(--card); border-radius: 24px; padding: 16px; box-shadow: var(--shadow); }
+  .dayc .d { font-size: 13px; font-weight: 700; color: var(--ink2); }
+  .dayc .r { display: flex; align-items: baseline; justify-content: space-between; margin-top: 6px; }
+  .dayc .r b { font-size: 18px; font-weight: 800; }
+  .dayc .r span { font-size: 40px; font-weight: 200; letter-spacing: -.03em; line-height: 1; }
+  .dayc .tl { margin-top: 12px; border-top: 1px solid var(--line); }
+  .dayc .tl div { display: flex; justify-content: space-between; padding: 10px 0; font-size: 14px; font-weight: 600; border-bottom: 1px solid var(--line); }
+  .dayc .tl div span { color: var(--ink2); }
+  .dayc .btns { margin-top: 14px; }
+
+  /* 编辑 */
+  .cyc { display: flex; align-items: center; gap: 18px; background: var(--card); border-radius: 24px; padding: 16px; box-shadow: var(--shadow); }
+  .slots { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .slot { height: 54px; border-radius: 15px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; background: var(--soft); color: var(--deep); position: relative; }
+  .slot.rest { background: transparent; color: var(--ink3); box-shadow: inset 0 0 0 1.5px var(--line); }
+  .slot.cur::after { content: ""; position: absolute; bottom: -8px; width: 5px; height: 5px; border-radius: 50%; background: var(--acc); }
+  .slot .i { font-size: 10px; font-weight: 700; opacity: .65; }
+  .slot .v { font-size: 16px; font-weight: 800; }
+  .shift { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
+  .shift + .shift { border-top: 1px solid var(--line); }
+  .shift .tag { width: 34px; height: 34px; border-radius: 11px; background: var(--soft); color: var(--deep); display: grid; place-items: center; font-weight: 800; font-size: 14px; flex: none; }
+  .shift .info { flex: 1; } .shift .info b { font-size: 15px; } .shift .info div { font-size: 12px; color: var(--ink2); font-weight: 600; margin-top: 2px; }
+  .shift .t { font-size: 20px; font-weight: 300; }
+  .weekpick { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .weekpick span { aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; font-size: 15px; font-weight: 800; background: var(--soft); color: var(--deep); position: relative; }
+  .weekpick span.off { background: transparent; color: var(--ink3); box-shadow: inset 0 0 0 1.5px var(--line); }
+  .weekpick span.alt::after { content: "隔周"; position: absolute; bottom: -16px; font-size: 9.5px; font-weight: 700; color: var(--acc); }
+  .stepper { display: inline-flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 800; }
+  .stepper i { width: 30px; height: 30px; border-radius: 15px; background: var(--fill); display: grid; place-items: center; font-style: normal; color: var(--deep); }
+  .cta { position: absolute; left: 18px; right: 18px; bottom: 30px; height: 56px; border-radius: 28px; background: var(--acc); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 800; box-shadow: 0 14px 28px -14px var(--acc); z-index: 50; }
+
+  /* 浮层 */
+  .dim { position: absolute; inset: 0; background: rgba(24,14,10,.42); z-index: 40; }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--paper); border-radius: 30px 30px 0 0; padding: 8px 18px 34px; display: flex; flex-direction: column; gap: 14px; z-index: 45; }
+  .sheet.full { top: 54px; }
+  .grabber { width: 38px; height: 5px; border-radius: 3px; background: var(--ink3); margin: 0 auto 2px; }
+  .sheet .sh { display: flex; align-items: center; justify-content: space-between; }
+  .sheet .sh b { font-size: 20px; font-weight: 800; }
+  .dialog { position: absolute; left: 28px; right: 28px; top: 50%; transform: translateY(-50%); background: var(--card); border-radius: 28px; padding: 24px 20px 18px; z-index: 45; text-align: center; box-shadow: 0 30px 60px -20px rgba(0,0,0,.4); }
+  .dialog .ic { width: 52px; height: 52px; border-radius: 26px; display: grid; place-items: center; margin: 0 auto 12px; background: var(--soft); color: var(--deep); }
+  .dialog b { display: block; font-size: 18px; font-weight: 800; }
+  .dialog p { margin: 8px 0 0; font-size: 13.5px; line-height: 1.6; color: var(--ink2); font-weight: 600; }
+  .dialog .btns { margin-top: 18px; }
+  .toast { position: absolute; top: 58px; left: 14px; right: 14px; z-index: 60; background: color-mix(in srgb, var(--acc) 10%, #241A16); color: #F7EDE4; border-radius: 20px; padding: 12px 14px; display: flex; align-items: center; gap: 10px; box-shadow: 0 18px 30px -12px rgba(0,0,0,.4); }
+  .toast .tx { flex: 1; } .toast b { font-size: 14px; display: block; } .toast span { font-size: 12px; opacity: .7; }
+  .toast .undo { font-size: 14px; font-weight: 800; color: color-mix(in srgb, var(--acc) 45%, #fff); }
+
+  /* 时间滚轮 */
+  .wheel { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; background: var(--card); border-radius: 24px; padding: 8px 0; }
+  .wheel .band { position: absolute; left: 12px; right: 12px; top: 50%; height: 58px; transform: translateY(-50%); border-radius: 16px; background: var(--fill); }
+  .wheel .colw { position: relative; display: flex; flex-direction: column; align-items: center; }
+  .wheel .colw span { height: 44px; display: grid; place-items: center; font-size: 26px; font-weight: 300; color: var(--ink3); font-variant-numeric: tabular-nums; }
+  .wheel .colw span.o2 { font-size: 22px; opacity: .6; }
+  .wheel .colw span.on { height: 58px; font-size: 44px; color: var(--ink); font-weight: 300; }
+  .wheel .colon { position: relative; font-size: 40px; font-weight: 200; color: var(--ink2); }
+
+  /* 响铃 */
+  .ringscr { color: #fff !important; background: linear-gradient(180deg, color-mix(in srgb, var(--acc) 40%, #120a14) 0%, color-mix(in srgb, var(--acc) 85%, #000) 42%, var(--acc) 68%, color-mix(in srgb, var(--acc) 45%, #FFE4CC) 100%) !important; }
+  .ringscr .sun { position: absolute; left: 50%; bottom: 150px; width: 520px; height: 520px; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(circle, rgba(255,250,240,1) 0 12%, rgba(255,240,220,.6) 20%, rgba(255,255,255,.16) 34%, transparent 62%); }
+  .ringscr .content { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding-top: 104px; }
+  .ringscr .rt { font-size: 112px; font-weight: 200; letter-spacing: -.05em; line-height: 1; margin-top: 10px; }
+  .ringscr .bottom { position: absolute; left: 22px; right: 22px; bottom: 44px; display: flex; flex-direction: column; gap: 14px; align-items: center; }
+  .glass { background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.28); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+  .ringscr .snooze { height: 50px; padding: 0 24px; border-radius: 25px; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 800; }
+  .ringscr .slider { width: 100%; height: 68px; border-radius: 34px; padding: 6px; display: flex; align-items: center; position: relative; }
+  .ringscr .knob { width: 56px; height: 56px; border-radius: 28px; background: #fff; color: var(--acc); display: grid; place-items: center; }
+  .ringscr .slider .txt { position: absolute; inset: 0; display: grid; place-items: center; font-size: 15px; font-weight: 700; letter-spacing: .08em; }
+  .ringscr .home-ind { background: #fff; }
+
+  /* iPad 布局 */
+  .ip { position: absolute; inset: 0; display: flex; flex-direction: column; }
+  .ip .status.sm { flex: none; }
+  .ip-body { flex: 1; min-height: 0; padding: 6px 26px 26px; display: grid; gap: 20px; }
+  .ip-col { display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+  .ip-body > *, .ip-col > * { min-width: 0; flex-shrink: 0; }
+  .ip-top { display: flex; align-items: center; gap: 12px; padding: 4px 26px 6px; }
+  .ip-top .brand { font-size: 26px; font-weight: 800; }
+  .ip-top .date { font-size: 13px; font-weight: 600; color: var(--ink2); }
+  .sidebar { background: color-mix(in srgb, var(--card) 60%, transparent); border-right: 1px solid var(--line); padding: 10px 14px; display: flex; flex-direction: column; gap: 4px; }
+  .sidebar .si { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 14px; font-size: 14.5px; font-weight: 700; }
+  .sidebar .si.on { background: var(--acc); color: #fff; }
+  .sidebar .si.on .tile { background: rgba(255,255,255,.22); color: #fff; }
+  .sidebar .tile { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--soft); color: var(--deep); }
+  .otherapp { background: #F2F2F7; height: 100%; padding: 50px 22px; display: flex; flex-direction: column; gap: 12px; color: #1c1c1e; }
+  .otherapp .ph { height: 14px; border-radius: 7px; background: #E2E2E8; }
+  .splitbar { width: 10px; display: grid; place-items: center; background: #000; }
+  .splitbar i { width: 4px; height: 44px; border-radius: 2px; background: #666; }
+
+  /* 设计规范 */
+  .sys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .tok { border-radius: 24px; padding: 20px; background: var(--paper); color: var(--ink); }
+  .tok h4 { margin: 0 0 14px; font-size: 14px; }
+  .tok .swr { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .tok .swr div { border-radius: 12px; height: 54px; position: relative; box-shadow: inset 0 0 0 1px var(--line); }
+  .tok .swr span { position: absolute; left: 8px; bottom: 6px; font-size: 10.5px; font-weight: 700; }
+  .typo div { display: flex; align-items: baseline; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .typo small { font-size: 11px; color: var(--ink2); font-weight: 600; }
+  .themes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+  .themes .th { border-radius: 20px; overflow: hidden; background: var(--paper); cursor: pointer; }
+  .themes .th .hero { border-radius: 0; box-shadow: none; padding: 14px; }
+  .themes .th .nm { padding: 10px 14px 12px; font-size: 13px; font-weight: 800; color: var(--ink); display: flex; justify-content: space-between; }
+  .themes .th .nm span { color: var(--ink2); font-weight: 600; font-size: 11.5px; }
+  .notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 20px; }
+  .note { padding: 16px; border-radius: 16px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.07); font-size: 12.5px; line-height: 1.7; color: rgba(255,255,255,.62); }
+  .note b { display: block; color: #fff; font-size: 14px; margin-bottom: 4px; }
+
+  /* 小组件 */
+  .wd { border-radius: 26px; overflow: hidden; position: relative; }
+  .wd.s { width: 170px; height: 170px; padding: 16px; display: flex; flex-direction: column; color: #fff; background: var(--hero); }
+  .wd.m { width: 364px; height: 170px; padding: 16px; display: flex; gap: 16px; background: var(--card); color: var(--ink); }
+  .wd .tt { font-size: 50px; font-weight: 200; letter-spacing: -.04em; line-height: 1; margin-top: auto; }
+
+  /* ---------- 小组件 v17 ---------- */
+  .wall { background: linear-gradient(165deg, #1d2852 0%, #463d82 36%, #a86f9a 68%, #efb69c 100%) !important; color: #fff !important; }
+  .wall.and { background: linear-gradient(200deg, #0f3b4a 0%, #2c6a74 40%, #a7c4a0 80%, #e9dfc4 100%) !important; }
+  .w { border-radius: 22px; overflow: hidden; position: relative; flex: none; }
+  .w.s { width: 164px; height: 164px; } .w.m { width: 350px; height: 164px; } .w.l { width: 350px; height: 370px; }
+  .w .horb { position: absolute; pointer-events: none; }
+  .hs { position: relative; z-index: 1; padding: 6px 20px 0; display: flex; flex-direction: column; gap: 22px; }
+  .hs .r { display: flex; justify-content: space-between; }
+  .apps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px 0; }
+  .app { display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 11px; font-weight: 500; color: rgba(255,255,255,.92); }
+  .app i { width: 62px; height: 62px; border-radius: 15px; background: rgba(255,255,255,.2); backdrop-filter: blur(10px); display: block; }
+  .app i.me { background: var(--hero); display: grid; place-items: center; color: #fff; }
+  .dock { position: absolute; left: 12px; right: 12px; bottom: 22px; height: 92px; border-radius: 32px; background: rgba(255,255,255,.2); backdrop-filter: blur(16px); display: flex; justify-content: space-around; align-items: center; z-index: 1; }
+  .dock i { width: 62px; height: 62px; border-radius: 15px; background: rgba(255,255,255,.3); display: block; }
+  .lock { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; padding-top: 18px; color: #fff; }
+  .lock .ld { font-size: 18px; font-weight: 600; opacity: .92; display: flex; align-items: center; gap: 6px; }
+  .lock .lt { font-size: 96px; font-weight: 700; letter-spacing: -.02em; line-height: 1; margin-top: 2px; font-family: "SF Pro Rounded", -apple-system, sans-serif; }
+  .acc { display: flex; gap: 12px; margin-top: 14px; align-items: center; }
+  .acc .c { width: 72px; height: 72px; border-radius: 36px; background: rgba(255,255,255,.18); backdrop-filter: blur(14px); display: grid; place-items: center; position: relative; }
+  .acc .rect { width: 164px; height: 72px; border-radius: 18px; background: rgba(255,255,255,.18); backdrop-filter: blur(14px); padding: 9px 12px; display: flex; flex-direction: column; justify-content: center; }
+  .notif { position: absolute; left: 12px; right: 12px; bottom: 110px; z-index: 1; border-radius: 24px; padding: 13px 14px; display: flex; gap: 12px; align-items: center; background: rgba(255,255,255,.22); backdrop-filter: blur(20px); color: #fff; }
+  .standby { width: 844px; height: 390px; border-radius: 52px; padding: 11px; background: linear-gradient(145deg, #3a3842, #17161c); box-shadow: 0 40px 80px -30px rgba(0,0,0,.8); flex: none; }
+  .standby .scr { border-radius: 42px; background: #000 !important; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 22px 30px; }
+  .standby .p { border-radius: 30px; background: #111013; padding: 22px 26px; display: flex; flex-direction: column; color: #fff; position: relative; overflow: hidden; }
+  .standby.night .scr { filter: sepia(1) saturate(6) hue-rotate(-50deg) brightness(.55); }
+  .andphone { width: 384px; height: 840px; border-radius: 44px; padding: 10px; background: linear-gradient(145deg, #3a3842, #17161c); box-shadow: 0 40px 80px -30px rgba(0,0,0,.8); flex: none; }
+  .andphone .scr { border-radius: 36px; }
+  .andphone .punch { position: absolute; top: 14px; left: 50%; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: #000; z-index: 30; }
+  .aw { border-radius: 28px; overflow: hidden; position: relative; }
+  .strip { display: flex; gap: 18px; padding: 26px; border-radius: 28px; flex-wrap: wrap; align-items: flex-end; justify-content: center; }
+  .specs { width: 100%; margin-top: 8px; border-radius: 18px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.07); overflow: hidden; }
+  .specs table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .specs th, .specs td { text-align: left; padding: 10px 16px; border-bottom: 1px solid rgba(255,255,255,.06); line-height: 1.6; vertical-align: top; }
+  .specs th { font-size: 11.5px; letter-spacing: .1em; color: rgba(255,255,255,.45); font-weight: 600; }
+  .specs td:first-child { color: #fff; font-weight: 700; white-space: nowrap; }
+  .specs td { color: rgba(255,255,255,.72); }
+  .specs .k { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 6px; background: rgba(255,255,255,.08); color: rgba(255,255,255,.6); margin-left: 4px; }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <span class="logo">周而复起 · v16</span>
+  <a href="#system">设计规范</a><a href="#iphone">iPhone</a><a href="#ipad">iPad</a><a href="#multi">分屏 · 折叠 · 双屏</a><a href="#widgets">小组件</a>
+  <span class="sp"></span>
+  <span class="ctl">主题色 <span id="sw"></span></span>
+  <span class="ctl"><span class="tg" id="mode"><button class="on" data-m="light">亮色</button><button data-m="dark">暗色</button></span></span>
+  <span class="ctl">点缀 <span class="tg" id="decoTg"><button class="on" data-d="on">开</button><button data-d="off">关</button></span></span>
+</nav>
+
+<div class="wrap">
+  <header class="hero-intro">
+    <h1>一个主题色的深浅，<br>撑起<em>整个周而复起</em>。</h1>
+    <p>v17 在 v16 的基础上：主题色扩展到 12 个候选，默认改回<b>静海蓝</b>（现在 App 用的蓝）；给页面加了背景点缀（右上角的“周期轨道”细线和两层很淡的光晕，顶栏可以开关对比）；补齐小组件与锁屏的设计稿。<br>
+      交互按确认的简化方案：时间块不再直接编辑，“补一次”并入“调整这天”。iPad 与折叠屏布局纳入本期。</p>
+  </header>
+
+  <!-- ================= 设计规范 ================= -->
+  <section class="block" id="system">
+    <div class="bh"><h2><small>01 · DESIGN SYSTEM</small>设计规范</h2>
+      <p>12 个候选主题色（不含橙色），点任意一张卡即可预览全稿。所有颜色都由这一个主题色推导：奶油底、深色字、浅色块、实心强调，换主题色不需要另配一套。带 ★ 的是建议放进 App 设置页的 6 个。</p></div>
+    <div class="themes" id="themes"></div>
+    <div class="sys" style="margin-top:20px">
+      <div class="tok" id="tokLight"></div>
+      <div class="tok dark" id="tokDark"></div>
+      <div class="tok" id="tokComp"></div>
+    </div>
+    <div class="notes">
+      <div class="note"><b>颜色只有三种强度</b>浅色块（上班日、次要按钮）· 深色字（可点的文字）· 实心主题色（下次响铃、选中、主按钮）。每屏实心色不超过 2 处。</div>
+      <div class="note"><b>数字是主角</b>时间统一用 200–300 的细字重和等宽数字，主卡 78pt、单日卡 40pt、列表 20pt。中文标题统一 800 粗体。</div>
+      <div class="note"><b>同一套组件适配所有尺寸</b>主卡、节奏图、班组列表、月历、单日卡都是独立组件。iPhone 竖排，iPad 和折叠屏横排，不另做一套。</div>
+    </div>
+  </section>
+
+  <!-- ================= iPhone ================= -->
+  <section class="block" id="iphone">
+    <div class="bh"><h2><small>02 · IPHONE</small>iPhone 全部页面</h2>
+      <p>包括首页、新建、编辑、月历、单日调整、手动排班、设置、保活向导、试响、响铃、关于、小组件。长页面以长截图形式完整展示。</p></div>
+    <div class="stage" id="phones"></div>
+  </section>
+
+  <!-- ================= iPad ================= -->
+  <section class="block" id="ipad">
+    <div class="bh"><h2><small>03 · IPAD</small>iPad</h2>
+      <p>iPad 上把首页和月历合成一个工作台：左边看下一次响铃，右边看整月和选中的那一天。点任何日期都不用跳页。</p></div>
+    <div class="stage" id="ipads"></div>
+  </section>
+
+  <!-- ================= 分屏 / 折叠 / 双屏 ================= -->
+  <section class="block" id="multi">
+    <div class="bh"><h2><small>04 · SPLIT VIEW · FOLDABLE · DUAL SCREEN</small>分屏、折叠屏与双屏</h2>
+      <p>窗口宽度不足 600pt 时（iPad 分屏 1/2 或 1/3、侧拉），直接使用 iPhone 布局。折叠屏展开和双屏设备用左右两栏：左边首页，右边月历；避开中间折痕或铰链，不在上面放内容。</p></div>
+    <div class="stage" id="multis"></div>
+  </section>
+
+  <!-- ================= 小组件 ================= -->
+  <section class="block" id="widgets">
+    <div class="bh"><h2><small>05 · WIDGETS · LOCK SCREEN · STANDBY</small>小组件与锁屏</h2>
+      <p>桌面上只回答两件事：下一次几点响、这周是什么节奏。所有小组件沿用 App 的主卡渐变和两周节奏图，换主题色时一起变。现有的 iOS 小、中号和 Android 小组件会按这版重做，其他尺寸是新增的。</p></div>
+    <div class="stage" id="widgetStage"></div>
+  </section>
+</div>
+
+<script>
+/* ================= 主题 ================= */
+const THEMES = [
+  { name: '静海蓝', c: '#1677FF', note: '现用 · 默认', pick: 1 },
+  { name: '雾霾蓝', c: '#4A6FB5', note: '更柔和的蓝' },
+  { name: '深海蓝', c: '#1E4FA8', note: '沉稳、商务', pick: 1 },
+  { name: '星夜靛蓝', c: '#4F46E5', note: '现有色' },
+  { name: '暮紫', c: '#6A5AE0', note: '安静、有夜色', pick: 1 },
+  { name: '葡萄紫', c: '#8E4EC6', note: '浪漫' },
+  { name: '玫瑰', c: '#C8486E', note: '温暖、醒目', pick: 1 },
+  { name: '莓果红', c: '#B23A55', note: '浓郁' },
+  { name: '松绿', c: '#2E8466', note: '自然、柔和', pick: 1 },
+  { name: '湖青', c: '#0E8A86', note: '清爽' },
+  { name: '墨青', c: '#1F6F8B', note: '沉静', pick: 1 },
+  { name: '岩灰蓝', c: '#4D6378', note: '低饱和、克制' },
+];
+function setTheme(c) {
+  document.documentElement.style.setProperty('--acc', c);
+  document.querySelectorAll('#sw button').forEach(b => b.classList.toggle('on', b.dataset.c === c));
+}
+document.getElementById('sw').innerHTML = THEMES.map((t, i) => `<button class="sw ${i ? '' : 'on'}" title="${t.name}" style="background:${t.c}" data-c="${t.c}"></button>`).join(' ');
+document.getElementById('sw').addEventListener('click', e => e.target.dataset.c && setTheme(e.target.dataset.c));
+document.getElementById('mode').addEventListener('click', e => { const m = e.target.dataset.m; if (!m) return;
+  document.body.classList.toggle('dark-all', m === 'dark');
+  document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('on', b.dataset.m === m)); });
+if (location.hash.includes('dark')) document.querySelector('#mode [data-m=dark]').click();
+{ const m = location.hash.match(/c=([0-9A-Fa-f]{6})/); if (m) setTheme('#' + m[1].toUpperCase()); }
+
+/* ================= 数据 ================= */
+const CYCLE = ['早', '早', '晚', '晚', '休', '休'];
+const T = { '早': 6 + 40 / 60, '晚': 17 };
+const TT = { '早': '06:40', '晚': '17:00' };
+const HOL = [1, 2, 3];
+const shiftOf = d => CYCLE[(((d - 7) % 6) + 6) % 6];
+const isWork = d => shiftOf(d) !== '休' && !HOL.includes(d);
+const wd = d => (4 + d) % 7;
+const WD = ['日', '一', '二', '三', '四', '五', '六'];
+const pad = n => String(n).padStart(2, '0');
+
+/* ================= 图标 ================= */
+const CIR = 'M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 0 1 19 0z';
+const P = {
+  plus: 'M12 5v14M5 12h14', minus: 'M5 12h14',
+  gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
+  check: CIR + 'M8 12.3l2.7 2.7L16 9.6', tick: 'M5 12.5l4.5 4.5L19 7.5',
+  alert: CIR + 'M12 7.5v5M12 16.2h.01',
+  skip: 'M5 4l10 8-10 8zM19 5v14', chev: 'M9 18l6-6-6-6', left: 'M15 18l-6-6 6-6', down: 'M6 9l6 6 6-6',
+  edit: 'M4 20h4L19 9l-4-4L4 16z', moon: 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z',
+  sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
+  bell: 'M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0',
+  shield: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10zM9 12l2 2 4-4',
+  battery: 'M4 7h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zM22 11v2M6 10v4M10 10v4',
+  play: 'M6 4l14 8-14 8z', refresh: 'M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5',
+  palette: 'M12 22a10 10 0 1 1 10-10c0 2.8-2.2 4-4 4h-2a2 2 0 0 0-1.4 3.4A1.6 1.6 0 0 1 12 22zM7.5 10.5h.01M10.5 7.5h.01M15.5 7.5h.01',
+  image: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM21 15l-5-5L5 21M9 9h.01',
+  grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+  cal: 'M6.5 4.5h11a3.5 3.5 0 0 1 3.5 3.5v9a3.5 3.5 0 0 1-3.5 3.5h-11A3.5 3.5 0 0 1 3 17V8a3.5 3.5 0 0 1 3.5-3.5zM3 9.5h18M8 2.8v3.4M16 2.8v3.4',
+  download: 'M12 3v12M8 11l4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2',
+  upload: 'M12 15V3M8 7l4-4 4 4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2',
+  share: 'M12 3v12M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7',
+  flag: 'M4 22V4s1.5-1 4-1 4 2 7 2 5-1 5-1v11s-2 1-5 1-4.5-2-7-2-4 1-4 1',
+  globe: CIR + 'M2.5 12h19M12 2.5a15 15 0 0 1 0 19M12 2.5a15 15 0 0 0 0 19',
+  update: CIR + 'M12 7.5v9M8 12.5l4 4 4-4', info: CIR + 'M12 16v-4.5M12 8h.01',
+  x: 'M18 6L6 18M6 6l12 12', clock: CIR + 'M12 7v5l3 2',
+  trash: 'M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14',
+  code: 'M16 18l6-6-6-6M8 6l-6 6 6 6', msg: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',
+  flask: 'M9 3h6M10 3v6L4 19a1.5 1.5 0 0 0 1.3 2h13.4A1.5 1.5 0 0 0 20 19l-6-10V3',
+  lock: 'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4', phone: 'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2',
+  repeat: 'M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3',
+  week: 'M4 6h16M4 12h16M4 18h10', hand: 'M9 11V5a2 2 0 0 1 4 0v6M13 10V4a2 2 0 0 1 4 0v8M9 10.5V9a2 2 0 0 0-4 0v5a8 8 0 0 0 16 0v-3a2 2 0 0 0-4 0',
+  sidebar: 'M4 4h16v16H4zM9 4v16', history: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2',
+};
+const ic = (n, s = 18, w = 2) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="${P[n]}"/></svg>`;
+
+const sysIcons = `<svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+  <svg width="26" height="12" viewBox="0 0 26 12"><rect x=".5" y=".5" width="22" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="17" height="8" rx="2" fill="currentColor"/></svg>`;
+const statusPhone = (white) => `<div class="island"></div><div class="status" style="${white ? 'color:#fff' : ''}"><span class="num">9:41</span><span class="sys">${sysIcons}</span></div>`;
+const statusSm = (left = '9:41  1月6日 周三') => `<div class="status sm"><span class="num">${left}</span><span class="sys">${sysIcons}</span></div>`;
+
+/* ================= 设备 ================= */
+const scrCls = (o = {}) => `scr ${o.dark ? 'dark' : o.light ? '' : 'auto'} ${o.cls || ''}`;
+const phone = (inner, o = {}) => `<div class="phone ${o.long ? 'long' : ''}"><div class="${scrCls(o)}">${statusPhone(o.white)}${inner}<div class="home-ind"></div></div></div>`;
+const fig = (dev, cap, wide) => `<figure class="${wide ? 'wide' : ''}">${dev}<figcaption>${cap}</figcaption></figure>`;
+
+/* ================= 组件 ================= */
+function dial(nowH, alarmH, size = 80) {
+  const r = size / 2 - 6, c = size / 2, C = 2 * Math.PI * r, span = ((alarmH - nowH) + 24) % 24;
+  const ang = h => (h / 24) * 2 * Math.PI - Math.PI / 2, pt = h => [c + r * Math.cos(ang(h)), c + r * Math.sin(ang(h))];
+  const [sx, sy] = pt(alarmH);
+  return `<svg class="dial" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+    <circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="2.5"/>
+    <circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="${C * span / 24} ${C}" transform="rotate(${nowH / 24 * 360 - 90} ${c} ${c})"/>
+    <circle cx="${sx}" cy="${sy}" r="5" fill="#fff"/>
+    <text x="${c}" y="${c + 2}" text-anchor="middle" font-size="${size / 6.4}" font-weight="700" fill="#fff" font-family="-apple-system">${Math.floor(span)}h${pad(Math.round(span % 1 * 60))}</text>
+    <text x="${c}" y="${c + size / 5.3}" text-anchor="middle" font-size="${size / 9}" font-weight="600" fill="rgba(255,255,255,.75)" font-family="-apple-system">后</text></svg>`;
+}
+const NEXT = { t: '06:40', when: '明天 · 周四', meta: '早班 · 起床', now: 22.5, h: 6 + 40 / 60 };
+const NEXT_LATE = { t: '17:00', when: '今天 · 周六', meta: '晚班 · 交接', now: 13.2, h: 17 };
+function hero(n = NEXT, o = {}) {
+  const size = o.size || 78;
+  return `<div class="hero ${o.warn ? 'warn' : ''}" style="${o.style || ''}"><div class="glow"></div>${heroRings(o.dial || 80, o.dialTop || 56)}
+    <div class="row"><span>下次响铃</span><span>${n.when}</span></div>
+    <div class="bigtime num" style="font-size:${size}px">${n.t}</div>
+    <div class="meta">${n.meta}<span> · 轮班</span></div>
+    ${dial(n.now, n.h, o.dial || 80).replace('class="dial"', `class="dial" style="top:${o.dialTop || 56}px"`)}
+    <div class="foot"><span class="ok">${o.warn ? ic('alert', 14, 2.4) + '闹钟权限未开启 · 去设置' : ic('check', 14, 2.4) + '已登记系统闹钟'}</span><span class="skip">${ic('skip', 14, 2.4)}跳过</span></div>
+  </div>`;
+}
+function plot(start, nextDay, n = 14) {
+  const y = h => (h / 24) * 72;
+  let cols = '';
+  for (let d = start; d < start + n; d++) {
+    const k = shiftOf(d), work = isWork(d), dd = ((d - 1) % 31) + 1;
+    cols += `<div class="col"><div class="track ${work ? '' : 'rest'}">${work ? `<div class="dot ${d === nextDay ? 'next' : ''}" style="top:${y(T[k])}px"></div>` : ''}</div>
+      <div class="lbl ${work ? '' : 'rest'}">${work ? k : '休'}</div><div class="dn num ${d === start ? 'today' : ''}">${dd}</div></div>`;
+  }
+  return `<div class="plot" style="grid-template-columns:repeat(${n},1fr)"><div class="guides">${[6, 12, 18].map(h => `<div style="top:${y(h)}px"><span>${h}时</span></div>`).join('')}</div>${cols}</div>`;
+}
+const plotCard = (start = 6, next = 7, n = 14, title = '未来两周') => `<div class="card"><div class="sechead"><b>${title}</b><a>月历${ic('chev', 14, 2.6)}</a></div>${plot(start, next, n)}</div>`;
+function groups(nextLate = false, o = {}) {
+  return `${o.noTitle ? '' : '<div class="sec-t"><span>班组</span></div>'}<div class="list">
+    <div class="item"><div class="main"><div class="name">轮班</div><div class="desc">早早晚晚休休 · 今天第 ${nextLate ? 3 : 6}/6 天</div>
+      <div class="times num"><span class="${nextLate ? '' : 'on'}">06:40<small>早</small></span><span class="${nextLate ? 'on' : ''}">17:00<small>晚</small></span></div></div><div class="switch"></div></div>
+    <div class="item off"><div class="main"><div class="name">大小周 · 通勤</div><div class="desc">已暂停 · 周一至周五 · 隔周六</div>
+      <div class="times num"><span>07:20</span><span>07:30</span></div></div><div class="switch off"></div></div></div>`;
+}
+function topbar(o = {}) {
+  return `<div class="topbar"><div class="titles"><div class="date">${o.date || '1月6日 周三 · 今天休息'}</div><div class="brand">周而复起</div></div>
+    <div class="gbtn">${ic('gear', 20)}</div><div class="rbtn">${ic('plus', 20, 2.4)}</div></div>`;
+}
+function calGrid(o = {}) {
+  const sel = o.sel ?? 15, today = o.today ?? 6, lg = o.lg, pick = o.pick;
+  let cells = WD.map(w => `<div class="wh">${w}</div>`).join('');
+  for (let i = 0; i < wd(1); i++) cells += `<div class="${lg ? 'empty' : ''}"></div>`;
+  for (let d = 1; d <= 31; d++) {
+    const k = shiftOf(d), work = isWork(d), hol = HOL.includes(d) ? '<span class="h">假</span>' : '';
+    if (pick) { cells += `<div class="c ${pick.includes(d) ? 'pick' : ''} ${d < today ? 'past' : ''}"><span class="n num">${d}</span><span class="l">${pick.includes(d) ? '响' : ''}</span></div>`; continue; }
+    const label = work ? k : '';
+    if (lg) { cells += `<div class="c ${work ? '' : 'rest'} ${d === today ? 'today' : ''} ${d === sel ? 'sel' : ''} ${d === 20 ? 'skip' : ''}">${work ? `<span class="k">${k}</span>` : hol}<span class="n num">${d}</span><span class="l">${work ? (d === 20 ? '<s>' + TT[k] + '</s>' : TT[k]) : (HOL.includes(d) ? '假日' : '休息')}</span></div>`; continue; }
+    cells += `<div class="c ${work ? '' : 'rest'} ${d === today ? 'today' : ''} ${d === sel ? 'sel' : ''} ${d === 20 ? 'skip' : ''}">${hol}<span class="n num">${d}</span><span class="l">${label}</span></div>`;
+  }
+  return `<div class="cal ${lg ? 'lg' : ''} ${pick ? 'select' : ''}">${cells}</div>`;
+}
+const mhead = (o = {}) => `<div class="mhead"><div class="m"><b>1月</b><span class="num">2027</span></div><div class="navs">${o.extra || ''}<span class="gbtn sm">${ic('left', 18)}</span><span class="gbtn sm">${ic('chev', 18)}</span></div></div>`;
+const filterRow = () => `<div class="filter"><span class="ghost">全部班组 ${ic('down', 13, 2.6)}</span><span>上班 20 天 · 休 11 天</span></div>`;
+function dayCard(o = {}) {
+  return `<div class="dayc"><div class="d">1月15日 周五 · 轮班</div>
+    <div class="r"><b>晚班 · 交接</b><span class="num">17:00</span></div>
+    ${o.full ? `<div class="tl"><div><b class="num">17:00</b><span>交接 · 轮班</span></div><div><b class="num">07:20</b><span>大小周 · 通勤（已暂停）</span></div></div>` : ''}
+    <div class="btns"><div class="btn">${ic('skip', 15, 2.4)}跳过</div><div class="btn solid">${ic('edit', 15, 2.3)}调整这天</div></div></div>`;
+}
+function dayStrip() {
+  return `<div style="display:flex;align-items:center;gap:18px;padding:14px 16px;border-radius:20px;background:var(--fill);margin-top:auto">
+    <div style="flex:1;min-width:0"><div style="font-size:12.5px;font-weight:700;color:var(--ink2)">1月15日 周五 · 轮班 · 另有 07:20 大小周（已暂停）</div><div style="font-size:18px;font-weight:800;margin-top:4px">晚班 · 交接</div></div>
+    <div class="num" style="font-size:40px;font-weight:200;letter-spacing:-.03em">17:00</div>
+    <div class="btn" style="background:var(--card)">${ic('skip', 15, 2.4)}跳过</div><div class="btn solid">${ic('edit', 15, 2.3)}调整这天</div></div>`;
+}
+const row = (ico, title, detail, right = 'chev', o = {}) => `<div class="row ${o.sel ? 'sel' : ''}">${ico ? `<div class="tile ${o.warn ? 'warn' : ''}">${ic(ico, 17)}</div>` : ''}<div class="tx"><b>${title}</b>${detail ? `<span>${detail}</span>` : ''}</div>${
+  right === 'chev' ? `<span class="rt">${o.rt || ''}${ic('chev', 15, 2.4)}</span>` : right === 'on' ? '<div class="switch"></div>' : right === 'off' ? '<div class="switch off"></div>' : right ? `<span class="rt ${o.rtc || ''}">${right}</span>` : ''}</div>`;
+const swatches = (size = 30) => `<div style="display:flex;gap:10px;flex-wrap:wrap">${THEMES.filter(t => t.pick).map((t, i) => `<span style="width:${size}px;height:${size}px;border-radius:50%;background:${t.c};${i ? '' : 'box-shadow:0 0 0 3px var(--card),0 0 0 5px ' + t.c}"></span>`).join('')}</div>`;
+function cycleRing(size = 92, stroke = 10) {
+  const c = size / 2, r = c - stroke / 2 - 1, C = 2 * Math.PI * r, seg = C / 6;
+  return `<svg width="${size}" height="${size}" style="flex:none">${CYCLE.map((k, i) => `<circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${k === '休' ? 'var(--line)' : 'var(--acc)'}" stroke-width="${stroke}" stroke-dasharray="${seg - 3} ${C}" transform="rotate(${i * 60 - 90} ${c} ${c})"/>`).join('')}
+    <circle cx="${c + r * Math.cos((5.5 / 6) * 2 * Math.PI - Math.PI / 2)}" cy="${c + r * Math.sin((5.5 / 6) * 2 * Math.PI - Math.PI / 2)}" r="${stroke / 2 + 2}" fill="var(--card)" stroke="var(--acc)" stroke-width="2.5"/>
+    <text x="${c}" y="${c + size / 14}" text-anchor="middle" font-size="${size / 4.2}" font-weight="300" fill="currentColor" font-family="-apple-system">6天</text></svg>`;
+}
+const slots = () => `<div class="slots">${CYCLE.map((k, i) => `<div class="slot ${k === '休' ? 'rest' : ''} ${i === 5 ? 'cur' : ''}"><span class="i">第${i + 1}天</span><span class="v">${k}</span></div>`).join('')}</div>`;
+const shiftList = () => `<div class="list">
+  <div class="shift"><div class="tag">早</div><div class="info"><b>早班</b><div>起床 · 再响一次</div></div><div class="t num">06:40 · 06:50</div></div>
+  <div class="shift"><div class="tag">晚</div><div class="info"><b>晚班</b><div>交接</div></div><div class="t num">17:00</div></div>
+  <div class="shift" style="color:var(--deep);font-weight:700;font-size:14px;justify-content:center">${ic('plus', 15, 2.4)} 加班次</div></div>`;
+
+/* ================= iPhone 页面 ================= */
+const S = {};
+S.home = (o = {}) => `<div class="body">${topbar(o.dark ? { date: '1月9日 周六' } : {})}${hero(o.dark ? NEXT_LATE : NEXT, { warn: o.warn })}${plotCard(o.dark ? 9 : 6, o.dark ? 9 : 7)}${groups(o.dark)}</div>`;
+S.empty = () => `<div class="body">${topbar({ date: '1月6日 周三' })}
+  <div class="hero" style="padding:22px 20px 20px"><div class="glow"></div>
+    <div style="font-size:13px;font-weight:700;opacity:.85">欢迎使用</div>
+    <div style="font-size:30px;font-weight:800;line-height:1.25;margin-top:10px">设好班表，<br>闹钟按班次响。</div>
+    <div style="font-size:13.5px;font-weight:600;opacity:.85;margin-top:10px;line-height:1.6">选一种班制，核对首响时间，确认后启用闹钟。排班只保存在这台设备上。</div></div>
+  <div class="sec-t"><span>选择一种排班</span></div>
+  <div class="list">${row('week', '双休', '周一至周五')}${row('cal', '大小周', '隔周多上一个周六')}${row('repeat', '轮班', '上二休二或早晚班循环')}${row('hand', '手动排班', '在月历选择日期')}</div>
+  <div class="sec-f">之后可以随时修改，也可以从备份恢复：设置 → 导入恢复。</div></div>`;
+S.templates = () => `${S.home()}<div class="dim"></div><div class="sheet"><div class="grabber"></div>
+  <div class="sh"><b>新建班组</b><span class="gbtn sm">${ic('x', 16, 2.4)}</span></div>
+  <div class="list">${row('week', '双休', '周一至周五')}${row('cal', '大小周', '隔周多上一个周六')}${row('repeat', '轮班', '上二休二或早晚班循环')}${row('hand', '手动排班', '在月历选择日期')}</div></div>`;
+S.editCycle = () => `<div class="body">
+  <div class="navbar"><span class="gbtn">${ic('left', 18)}</span><b>编辑班组</b><span class="act">核对</span></div>
+  <div class="field">轮班<span>名称</span></div>
+  <div class="segs"><span>每周</span><span>大小周</span><span>隔天</span><span class="on">轮班</span><span>手动</span></div>
+  <div class="cyc">${cycleRing()}<div><div style="font-size:15px;font-weight:800">6 天一个循环</div>
+    <div style="font-size:12.5px;color:var(--ink2);font-weight:600;margin-top:4px;line-height:1.6">今天是第 6 天<br><span style="color:var(--deep)">第 1 天 = 1月7日 周四 ${ic('chev', 12, 2.6)}</span></div></div></div>
+  ${slots()}
+  <div class="chips" style="margin-top:4px"><span class="chip">${ic('plus', 13, 2.6)}加一天</span><span class="chip">常用：上二休二</span><span class="chip">早早晚晚休休</span></div>
+  <div class="sec-t"><span>班次和响铃时间</span></div>${shiftList()}
+  <div class="list">${row('flag', '节假日联动', '法定假日跳过，轮班休息日按循环。', 'off')}</div>
+  <div class="sec-t"><span>未来两周预览</span><span style="color:var(--deep)">首响 · 1月7日 06:40</span></div>${`<div class="card">${plot(6, 7)}</div>`}
+  <div class="btn danger" style="margin-top:6px">${ic('trash', 15)}删除班组</div></div>
+  <div class="cta" style="position:sticky;margin:24px 18px 0;bottom:30px">核对并保存</div>`;
+S.editWeekly = () => `<div class="body" style="padding-bottom:100px">
+  <div class="navbar"><span class="gbtn">${ic('left', 18)}</span><b>编辑班组</b><span class="act">核对</span></div>
+  <div class="field">大小周 · 通勤<span>名称</span></div>
+  <div class="segs"><span>每周</span><span class="on">大小周</span><span>隔天</span><span>轮班</span><span>手动</span></div>
+  <div class="card"><div class="sechead"><b>哪几天响</b><span class="stepper"><i>${ic('minus', 14, 2.6)}</i>每 2 周<i>${ic('plus', 14, 2.6)}</i></span></div>
+    <div class="weekpick"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span class="alt">六</span><span class="off">日</span></div>
+    <div style="height:22px"></div>
+    <div style="font-size:12.5px;color:var(--ink2);font-weight:600;line-height:1.6">周六隔 2 周响一次，其他选中的星期每周响。<br><span style="color:var(--deep);font-weight:700">循环周起点 · 1月9日 周六（大周）${ic('chev', 12, 2.6)}</span></div></div>
+  <div class="sec-t"><span>响铃时间</span></div>
+  <div class="list">
+    <div class="shift"><div class="tag">${ic('bell', 16)}</div><div class="info"><b class="num" style="font-size:20px;font-weight:300">07:20</b><div>第一道</div></div>${ic('chev', 15, 2.4)}</div>
+    <div class="shift"><div class="tag">${ic('bell', 16)}</div><div class="info"><b class="num" style="font-size:20px;font-weight:300">07:30</b><div>底线</div></div>${ic('chev', 15, 2.4)}</div>
+    <div class="shift" style="color:var(--deep);font-weight:700;font-size:14px;justify-content:center">${ic('plus', 15, 2.4)} 添加响铃</div></div>
+  <div class="list">${row('flag', '节假日联动', '法定假日跳过，调休补班日自动响铃。', 'on')}</div>
+  <div class="sec-t"><span>未来两周预览</span><span style="color:var(--deep)">大周 · 小周</span></div>
+  <div class="card">${(() => { let h = '<div style="display:grid;grid-template-columns:repeat(14,1fr);gap:4px;text-align:center">';
+    for (let d = 6; d < 20; d++) { const w = wd(d), on = (w >= 1 && w <= 5) || (w === 6 && (d === 9)); h += `<div style="display:flex;flex-direction:column;gap:5px;align-items:center"><span style="width:100%;height:40px;border-radius:8px;${on ? 'background:var(--soft)' : 'box-shadow:inset 0 0 0 1px var(--line)'}"></span><span style="font-size:10px;font-weight:700;color:var(--ink3)">${WD[w]}</span><span style="font-size:11.5px;font-weight:700">${d}</span></div>`; }
+    return h + '</div>'; })()}</div>
+  <div class="btn danger" style="margin-top:6px">${ic('trash', 15)}删除班组</div></div>`;
+S.timeSheet = () => `${S.editWeekly()}<div class="dim"></div><div class="sheet"><div class="grabber"></div>
+  <div class="sh"><b>编辑响铃</b><span class="gbtn sm">${ic('x', 16, 2.4)}</span></div>
+  <div class="wheel"><div class="band"></div>
+    <div class="colw"><span class="o2">05</span><span>06</span><span class="on">07</span><span>08</span><span class="o2">09</span></div><div class="colon">:</div>
+    <div class="colw"><span class="o2">10</span><span>15</span><span class="on">20</span><span>25</span><span class="o2">30</span></div></div>
+  <div style="display:flex;justify-content:center;gap:10px"><span class="chip">${ic('minus', 13, 2.6)} 1 分钟</span><span class="chip">${ic('plus', 13, 2.6)} 1 分钟</span></div>
+  <div class="field">第一道<span>标签（可选）</span></div>
+  <div class="chips"><span class="chip on">第一道</span><span class="chip">第二道</span><span class="chip">底线</span><span class="chip">午休</span></div>
+  <div class="btns"><div class="btn danger">${ic('trash', 15)}移除</div><div class="btn solid">保存时间</div></div></div>`;
+S.review = () => `${S.editCycle()}<div class="dim"></div><div class="sheet"><div class="grabber"></div>
+  <div class="sh"><b>核对班组</b><span class="gbtn sm">${ic('x', 16, 2.4)}</span></div>
+  <div class="hero" style="padding:16px 18px"><div class="glow"></div><div class="row"><span>首响</span><span>1月7日 周四</span></div>
+    <div class="bigtime num" style="font-size:56px;margin-top:8px">06:40</div><div class="meta">早班 · 起床<span> · 轮班</span></div></div>
+  <div class="list">${[['1月7日 周四', '06:40 · 06:50', '早班'], ['1月8日 周五', '06:40 · 06:50', '早班'], ['1月9日 周六', '17:00', '晚班'], ['1月10日 周日', '17:00', '晚班'], ['1月11日 周一', '—', '休息']].map(r => row('', r[0], r[2], `<span class="num" style="font-size:15px;color:var(--ink)">${r[1]}</span>`)).join('')}</div>
+  <div class="sec-f" style="margin-top:0">未来两周有 4 天的响铃时间会变化。保存后立即登记到系统闹钟。</div>
+  <div class="btns"><div class="btn">返回修改</div><div class="btn solid">启用班组</div></div></div>`;
+S.calendar = () => `${S.home()}<div class="dim"></div><div class="sheet full"><div class="grabber"></div>
+  ${mhead()}${filterRow()}${calGrid()}${dayCard()}
+  <div style="display:flex;justify-content:space-between;padding:0 4px;font-size:13px;font-weight:700;color:var(--deep)"><span>回到今天</span><span style="display:flex;gap:4px;align-items:center">${ic('share', 14, 2.4)}导出本月</span></div></div>`;
+S.dayEdit = () => `${S.calendar()}<div class="dim" style="z-index:46"></div><div class="sheet" style="z-index:47"><div class="grabber"></div>
+  <div class="sh"><b>调整 1月15日 周五</b><span class="gbtn sm">${ic('x', 16, 2.4)}</span></div>
+  <div class="segs"><span class="on">照常上班</span><span>这天休息</span></div>
+  <div class="list">
+    <div class="shift"><div class="tag">晚</div><div class="info"><b class="num" style="font-size:20px;font-weight:300">17:00</b><div>交接 · 来自班次</div></div><span style="color:var(--ink3)">${ic('x', 16, 2.4)}</span></div>
+    <div class="shift"><div class="tag" style="background:var(--acc);color:#fff">${ic('plus', 15, 2.6)}</div><div class="info"><b class="num" style="font-size:20px;font-weight:300">16:30</b><div>新增 · 只在这天</div></div><span style="color:var(--ink3)">${ic('x', 16, 2.4)}</span></div>
+    <div class="shift" style="color:var(--deep);font-weight:700;font-size:14px;justify-content:center">${ic('plus', 15, 2.4)} 添加响铃</div></div>
+  <div class="sec-f" style="margin-top:0">这些时间只在 1月15日 生效，不影响班组规则。改过的日子在月历上会标“调”。</div>
+  <div class="btns"><div class="btn">恢复当天规则</div><div class="btn solid">保存当天</div></div></div>`;
+S.manual = () => `<div class="body">
+  <div class="navbar"><span class="gbtn">${ic('x', 16, 2.4)}</span><b>手动排班 · 已选 12 天</b><span style="width:42px"></span></div>
+  ${mhead()}
+  <div class="sec-f" style="margin:0">点击日期选中或移除。选中的日子按“响铃时间”响，不受节假日影响。</div>
+  ${calGrid({ pick: [7, 8, 11, 12, 15, 16, 19, 20, 23, 24, 27, 28] })}
+  <div class="card" style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-size:12px;font-weight:700;color:var(--ink2)">本月新增 4 天 · 移除 1 天</div><div style="font-size:15px;font-weight:800;margin-top:3px">1月7日、8日、11日 等</div></div>${ic('chev', 16, 2.4)}</div></div>
+  <div class="cta" style="left:18px;right:18px;display:grid;grid-template-columns:1fr 1.4fr;gap:8px;background:transparent;box-shadow:none;height:auto"><div class="btn" style="height:56px;border-radius:28px;background:var(--card)">取消编辑</div><div class="btn solid" style="height:56px;border-radius:28px">核对并保存</div></div>`;
+S.skip = () => `${S.home()}<div class="dim"></div><div class="dialog"><div class="ic">${ic('skip', 22, 2.2)}</div><b>跳过这次响铃？</b>
+  <p>明天 周四 06:40 · 轮班 · 早班<br>后续响铃按班表继续安排。</p><div class="btns"><div class="btn">取消</div><div class="btn solid">跳过本次</div></div></div>`;
+S.toast = () => `${S.home({ warn: true })}<div class="toast"><span style="color:color-mix(in srgb,var(--acc) 45%,#fff)">${ic('check', 20, 2.2)}</span><div class="tx"><b>已跳过本次</b><span>明天 06:40 · 轮班</span></div><span class="undo">撤销</span></div>`;
+S.settings = () => `<div class="body">
+  <div class="navbar"><span class="gbtn">${ic('left', 18)}</span><b>设置</b><span style="width:42px"></span></div>
+  <div class="card" style="display:flex;align-items:center;gap:14px">
+    <div style="width:56px;height:56px;border-radius:28px;background:var(--hero);display:grid;place-items:center;color:#fff">${ic('sun', 26, 2)}</div>
+    <div style="flex:1"><div style="font-size:18px;font-weight:800">周而复起</div><div style="font-size:12.5px;font-weight:600;color:var(--ink2);margin-top:3px">下一次 · 明天 06:40 · 已登记 28 次提醒</div></div></div>
+  <div class="sec-t"><span>响铃与可靠性</span></div>
+  <div class="list">${row('shield', '权限状态', '通知与闹钟权限已开启', `${ic('check', 15, 2.4)}正常`, { rtc: 'ok' })}${row('battery', '保活向导', '检查通知和后台运行设置')}${row('play', '锁屏试响', '30 秒后试响一次，锁屏观察效果')}${row('refresh', '重新同步响铃', '上次同步 · 今天 22:30')}</div>
+  <div class="sec-t"><span>外观与个人</span></div>
+  <div class="list"><div class="row" style="flex-direction:column;align-items:stretch;gap:10px"><div class="tx"><b>外观模式</b></div><div class="segs"><span class="on">跟随系统</span><span>日间</span><span>暗黑</span></div></div>
+    <div class="row" style="flex-direction:column;align-items:stretch;gap:12px"><div class="tx" style="display:flex;justify-content:space-between"><b>主题色</b><span style="margin:0">静海蓝</span></div>${swatches()}</div>
+    ${row('image', '首页头像', '破晓 · 默认头像')}${row('grid', '桌面小组件', '查看下一次计划响铃')}</div>
+  <div class="sec-t"><span>数据与备份</span></div>
+  <div class="list">${row('flag', '中国大陆法定节假日', 'holiday-cn · 2026–2027 年', '检查新年份', { rtc: 'ok' })}${row('cal', '导出班表', '分享未来 30 天的系统日历文件')}${row('download', '导出备份', '生成排班和保活设置的 JSON 文件')}${row('upload', '导入恢复', '从备份文件恢复排班')}</div>
+  <div class="sec-t"><span>应用</span></div>
+  <div class="list">${row('globe', '应用语言', '跟随设备语言')}${row('update', '检查更新', '当前版本 v0.4.1')}${row('info', '关于周而复起', '版本、开源项目与隐私')}</div></div>`;
+S.guide = () => `<div class="body">
+  <div class="navbar"><span class="gbtn">${ic('left', 18)}</span><b>保活向导</b><span style="width:42px"></span></div>
+  <div class="hero" style="padding:18px 20px"><div class="glow"></div><div style="font-size:13px;font-weight:700;opacity:.85">锁屏响铃检查</div>
+    <div style="font-size:22px;font-weight:800;margin-top:8px;line-height:1.3">3 项已就绪，<br>还差 1 项</div>
+    <div style="font-size:13px;font-weight:600;opacity:.85;margin-top:8px;line-height:1.55">不同机型的锁屏设置可能不同。可用试响检查实际表现。</div>
+    <div style="margin-top:14px;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 16px;border-radius:19px;background:#fff;color:var(--deep);font-size:14px;font-weight:800">${ic('play', 14, 2.4)}开始试响</div></div>
+  <div class="list">${row('bell', '闹钟通知', '允许发出闹钟响铃通知', `${ic('check', 15, 2.4)}已开启`, { rtc: 'ok' })}${row('clock', '精确闹钟', '允许在排班设定的时刻触发', `${ic('check', 15, 2.4)}已开启`, { rtc: 'ok' })}${row('lock', '锁屏全屏提醒', '锁屏时全屏显示响铃界面', '去开启', { rtc: 'warn', warn: true })}${row('battery', '电池优化', '允许周而复起在后台按计划运行', `${ic('check', 15, 2.4)}已忽略`, { rtc: 'ok' })}</div>
+  <div class="sec-t"><span>厂商设置</span></div>
+  <div class="list">${row('phone', '华为 / 荣耀', '在系统设置中搜索「应用启动管理」，手动允许周而复起自启动和后台活动。', '')}${row('phone', '小米', '允许自启动，将省电策略设为无限制，并在最近任务中锁定周而复起。', '')}${row('phone', 'OPPO / vivo', '在系统设置中允许周而复起后台启动和后台运行。', '')}</div></div>`;
+S.trial = () => `${S.settings()}<div class="dim"></div><div class="sheet"><div class="grabber"></div>
+  <div class="sh"><b>锁屏试响</b><span class="gbtn sm">${ic('x', 16, 2.4)}</span></div>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 0 4px">
+    <svg width="168" height="168" viewBox="0 0 168 168"><circle cx="84" cy="84" r="74" fill="none" stroke="var(--fill)" stroke-width="10"/><circle cx="84" cy="84" r="74" fill="none" stroke="var(--acc)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${2 * Math.PI * 74 * 0.6} 999" transform="rotate(-90 84 84)"/>
+      <text x="84" y="92" text-anchor="middle" font-size="46" font-weight="200" fill="currentColor" font-family="-apple-system">18</text><text x="84" y="116" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor" opacity=".55" font-family="-apple-system">秒后响铃</text></svg>
+    <div style="font-size:16px;font-weight:800">已安排在 22:41:30</div>
+    <div style="font-size:13px;font-weight:600;color:var(--ink2);text-align:center;line-height:1.6">现在就可以锁屏观察，也可以在倒计时内取消。</div></div>
+  <div class="btns"><div class="btn">取消试响</div><div class="btn solid">${ic('lock', 15, 2.3)}我去锁屏</div></div>
+  <div style="text-align:center;font-size:13px;font-weight:700;color:var(--deep)">预览应用内响铃界面</div></div>`;
+S.ring = () => `<div class="sun"></div><div class="content"><div style="font-size:15px;font-weight:700;opacity:.85">1月7日 周四</div><div class="rt num">06:40</div>
+  <div style="font-size:18px;font-weight:800;margin-top:10px">早班 · 起床</div><div style="font-size:13px;font-weight:600;opacity:.75;margin-top:4px">轮班 · 06:50 还会再响一次</div></div>
+  <div class="bottom"><div class="snooze glass">${ic('moon', 15, 2.3)}稍后 9 分钟</div>
+    <div class="slider glass"><div class="knob">${ic('sun', 20, 2.2)}</div><div class="txt">滑动停止本次 →</div></div></div>`;
+S.about = () => `<div class="body">
+  <div class="navbar"><span class="gbtn">${ic('left', 18)}</span><b>关于</b><span style="width:42px"></span></div>
+  <div style="display:flex;flex-direction:column;align-items:center;padding:12px 0 6px;gap:8px">
+    <div style="width:88px;height:88px;border-radius:26px;background:var(--hero);display:grid;place-items:center;color:#fff;box-shadow:0 18px 30px -16px var(--acc)">${ic('bell', 40, 1.8)}</div>
+    <div style="font-size:24px;font-weight:800;margin-top:6px">周而复起</div><div style="font-size:13px;font-weight:700;color:var(--ink2)">RosterBell · v0.4.1</div>
+    <div style="font-size:13.5px;font-weight:600;color:var(--ink2);text-align:center;line-height:1.6;max-width:260px">适合大小周、轮班与手动排班的本地闹钟</div></div>
+  <div class="sec-t"><span>项目与社区</span></div>
+  <div class="list">${row('history', '更新记录', '查看版本变化和下载')}${row('msg', '反馈与建议', '报告问题或分享排班需求')}${row('flask', '加入内测', 'TestFlight 公开内测')}${row('code', '源代码', 'GitHub · MIT')}</div>
+  <div class="sec-t"><span>数据与隐私</span></div>
+  <div class="list">${row('lock', '排班数据保存在设备上', '备份通过系统文件与分享功能导出', '')}${row('shield', '隐私政策', '')}</div>
+  <div class="sec-t"><span>技术说明</span></div>
+  <div class="list">${row('', '排班引擎', '@zhouerfuqi/core 计算班制和节假日。', '')}${row('', '应用与响铃', '界面使用 Expo 和 React Native，响铃由系统调度。', '')}</div></div>`;
+const widgets = () => `<div style="display:flex;flex-direction:column;gap:18px;width:364px">
+  <div style="display:flex;gap:24px"><div class="wd s scr" style="height:170px;border-radius:26px;background:var(--hero);color:#fff"><div style="font-size:12px;font-weight:700;opacity:.9">明天 · 早班</div><div class="tt num">06:40</div><div style="font-size:13px;font-weight:700;margin-top:6px">8 小时后</div></div>
+    <div class="scr auto" style="width:170px;height:170px;border-radius:26px;background:var(--card);padding:16px;display:flex;flex-direction:column"><div style="font-size:12px;font-weight:700;color:var(--ink2)">本周节奏</div><div style="margin-top:auto">${plot(6, 7, 7).replace('padding-right: 26px', '').replace('<div class="guides">', '<div class="guides" style="display:none">')}</div></div></div>
+  <div class="scr auto wd m" style="height:170px;border-radius:26px"><div style="flex:1;display:flex;flex-direction:column;padding-right:4px"><div style="font-size:12px;font-weight:700;color:var(--deep)">下次响铃 · 明天</div><div class="num" style="font-size:46px;font-weight:200;letter-spacing:-.04em;margin-top:auto;color:var(--acc)">06:40</div><div style="font-size:13px;font-weight:700;margin-top:4px">早班 · 起床</div></div>
+    <div style="width:170px;display:flex;flex-direction:column;justify-content:flex-end">${plot(6, 7, 7).replace('<div class="guides">', '<div class="guides" style="display:none">')}</div></div>
+  <div class="scr dark" style="height:auto;border-radius:24px;padding:14px 16px;display:flex;align-items:center;gap:14px;background:rgba(30,24,22,.75)"><div style="width:40px;height:40px;border-radius:12px;background:var(--hero);display:grid;place-items:center;color:#fff">${ic('bell', 20)}</div>
+    <div style="flex:1"><div style="font-size:14px;font-weight:800">周而复起 · 早班</div><div style="font-size:12px;opacity:.65;margin-top:2px">明天 周四 · 06:50 再响一次</div></div><div class="num" style="font-size:30px;font-weight:300">06:40</div></div></div>`;
+
+const phones = [
+  [phone(S.home()), '<b>01 首页</b>主卡、两周节奏图、班组。点主卡看当天，“跳过”是唯一按钮；节奏图里点越靠上响得越早。'],
+  [phone(S.home({ dark: true }), { dark: true }), '<b>02 首页 · 暗色</b>深棕底配暖白字，不用纯黑。下次是 17:00 晚班。'],
+  [phone(S.toast()), '<b>03 首页 · 异常 + 撤销提示</b>权限出问题时，主卡底部的状态行变成白底警告；操作完成后顶部弹出提示，可以撤销。'],
+  [phone(S.empty()), '<b>04 首次使用</b>没有班组时，主卡换成欢迎语，下面直接列出 4 种排班模板。'],
+  [phone(S.templates()), '<b>05 新建 · 选模板</b>首页右上角 + 号打开，选完进入编辑页。'],
+  [phone(S.editCycle(), { long: true }), '<b>06 编辑 · 轮班（长截图）</b>班次环、天格子、班次和响铃、节假日联动、两周预览、删除。交互和现在一致。'],
+  [phone(S.editWeekly(), { long: true }), '<b>07 编辑 · 大小周（长截图）</b>星期圆点多选，“隔周”标在周六下面；每几周用步进器调。预览条区分大周和小周。'],
+  [phone(S.timeSheet()), '<b>08 编辑响铃时间</b>滚轮选时间，±1 分钟微调；标签可快捷选第一道、第二道、底线、午休。'],
+  [phone(S.review()), '<b>09 核对班组</b>保存前确认首响和未来 5 天，说明会变化几天，确认后“启用班组”。'],
+  [phone(S.calendar()), '<b>10 月历</b>从节奏图“月历 ›”或点任一天打开。上班日浅色圆底，休息日留白，选中的那天是实心圆；底下是这一天的卡片。'],
+  [phone(S.dayEdit()), '<b>11 调整这天</b>“仅改当天”和“补一次”合并：可以删掉、加时间，或直接改成休息。改过的日子在月历上标“调”。'],
+  [phone(S.manual()), '<b>12 手动排班</b>“手动”班组在月历里多选日期，底部固定“取消 / 核对并保存”。'],
+  [phone(S.skip()), '<b>13 跳过确认</b>居中对话框，说清跳的是哪一次。确认后弹出可撤销的提示（见 03）。'],
+  [phone(S.settings(), { long: true }), '<b>14 设置（长截图）</b>四组：响铃与可靠性、外观与个人、数据与备份、应用。主题色换成 5 个新候选。'],
+  [phone(S.guide(), { long: true }), '<b>15 保活向导（长截图）</b>顶部总结“还差几项”，每项右边直接显示状态或“去开启”；厂商说明放在最后。'],
+  [phone(S.trial()), '<b>16 锁屏试响</b>倒计时圆环，提示可以锁屏观察；也能预览应用内的响铃界面。'],
+  [phone(S.ring(), { dark: true, white: true, cls: 'ringscr' }), '<b>17 响铃</b>整页用主题色渐变和日出光晕。“稍后 9 分钟”和“滑动停止”上下分开。'],
+  [phone(S.about(), { long: true }), '<b>18 关于（长截图）</b>图标、版本、社区链接、隐私和技术说明。'],
+];
+document.getElementById('phones').innerHTML = phones.map(([d, c]) => fig(d, c)).join('');
+
+/* ================= iPad ================= */
+const ipadTop = (o = {}) => `<div class="ip-top"><div style="flex:1"><div class="date">${o.date || '1月6日 周三 · 今天休息'}</div><div class="brand">周而复起</div></div>
+  ${o.extra || ''}<div class="gbtn">${ic('gear', 20)}</div><div class="rbtn">${ic('plus', 20, 2.4)}</div></div>`;
+const ipad = (inner, o = {}) => `<div class="zoom-ipad"><div class="ipad ${o.port ? 'port' : 'land'}"><div class="${scrCls(o)}"><div class="ip">${statusSm()}${inner}</div><div class="home-ind"></div></div></div></div>`;
+const I = {};
+I.land = () => `${ipadTop()}<div class="ip-body" style="grid-template-columns:340px 1fr">
+  <div class="ip-col">${hero(NEXT, { size: 82 })}${plotCard()}${groups(false, { noTitle: true })}</div>
+  <div class="card" style="display:flex;flex-direction:column;gap:12px">${mhead({ extra: '<span class="ghost" style="margin-right:6px">回到今天</span>' })}${filterRow()}${calGrid({ lg: true })}${dayStrip()}</div></div>`;
+I.port = () => `${ipadTop()}<div class="ip-body" style="grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr">
+  ${hero(NEXT, { size: 88 })}<div class="ip-col">${groups(false, { noTitle: true })}<div class="card" style="flex:1 1 auto;flex-shrink:1;display:flex;align-items:center;justify-content:space-between"><div><div style="font-size:12.5px;font-weight:700;color:var(--ink2)">本月</div><div style="font-size:20px;font-weight:800;margin-top:4px">上班 20 天 · 休 11 天</div></div>${cycleRing(64, 7)}</div></div>
+  <div class="card" style="grid-column:1/-1;display:flex;flex-direction:column;gap:12px">${mhead({ extra: '<span class="ghost" style="margin-right:6px">回到今天</span>' })}${filterRow()}${calGrid({ lg: true })}${dayStrip()}</div></div>`;
+I.editor = () => `<div class="ip-top"><span class="gbtn">${ic('left', 18)}</span><div style="flex:1;text-align:center;font-size:18px;font-weight:800">编辑班组 · 轮班</div><span class="btn solid" style="height:42px">核对并保存</span></div>
+  <div class="ip-body" style="grid-template-columns:1fr 1fr">
+    <div class="ip-col"><div class="field">轮班<span>名称</span></div><div class="segs"><span>每周</span><span>大小周</span><span>按天间隔</span><span class="on">轮班循环</span><span>手动</span></div>
+      ${slots()}<div class="chips" style="margin-top:4px"><span class="chip">${ic('plus', 13, 2.6)}加一天</span><span class="chip">上二休二</span><span class="chip">早早晚晚休休</span></div>
+      <div class="sec-t"><span>班次和响铃时间</span></div>${shiftList()}<div class="list">${row('flag', '节假日联动', '法定假日跳过，轮班休息日按循环。', 'off')}</div></div>
+    <div class="ip-col"><div class="card" style="display:flex;align-items:center;gap:24px">${cycleRing(150, 14)}<div><div style="font-size:20px;font-weight:800">6 天一个循环</div><div style="font-size:13.5px;color:var(--ink2);font-weight:600;margin-top:6px;line-height:1.7">今天是第 6 天<br>第 1 天 = 1月7日 周四<br><span style="color:var(--deep);font-weight:800">首响 · 1月7日 06:40</span></div></div></div>
+      <div class="card"><div class="sechead"><b>实时预览 · 1月</b><span style="font-size:12.5px;font-weight:700;color:var(--ink2)">保存前随改随看</span></div>${calGrid({ sel: 7 })}</div></div></div>`;
+I.settings = () => `<div style="flex:1;display:grid;grid-template-columns:320px 1fr;min-height:0">
+  <div class="sidebar"><div style="font-size:26px;font-weight:800;padding:6px 8px 12px">设置</div>
+    ${[['shield', '响铃与可靠性'], ['palette', '外观与个人', 1], ['download', '数据与备份'], ['globe', '应用'], ['info', '关于周而复起']].map(([i, t, on]) => `<div class="si ${on ? 'on' : ''}"><span class="tile">${ic(i, 16)}</span>${t}</div>`).join('')}</div>
+  <div style="padding:10px 30px;display:flex;flex-direction:column;gap:16px;overflow:hidden"><div style="font-size:22px;font-weight:800">外观与个人</div>
+    <div class="list"><div class="row" style="flex-direction:column;align-items:stretch;gap:10px"><div class="tx"><b>外观模式</b></div><div class="segs"><span class="on">跟随系统</span><span>日间</span><span>暗黑</span></div></div>
+      <div class="row" style="flex-direction:column;align-items:stretch;gap:12px"><div class="tx" style="display:flex;justify-content:space-between"><b>主题色</b><span style="margin:0">静海蓝</span></div>${swatches(36)}</div>
+      ${row('image', '首页头像', '破晓 · 默认头像')}${row('grid', '桌面小组件', '查看下一次计划响铃')}</div>
+    <div class="sec-t"><span>预览</span></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">${hero(NEXT, { size: 64, dial: 70 })}<div class="card">${plot(6, 7)}</div></div></div></div>`;
+document.getElementById('ipads').innerHTML = [
+  fig(ipad(I.land()), '<b>iPad 横屏 · 工作台</b>两栏：左边是下一次响铃、节奏图和班组，右边是整月。格子里写班次和时间，底部一条显示选中那天。点日期只刷新底部这条，不弹层。', true),
+  fig(ipad(I.port(), { port: true }), '<b>iPad 竖屏</b>上排是主卡和班组，下面是通栏月历加选中那天。整月已经常驻，所以这里不再放两周节奏图。', true),
+  fig(ipad(I.editor()), '<b>iPad · 编辑班组</b>左边表单，右边实时预览班次环和整月效果，保存前就能确认。', true),
+  fig(ipad(I.settings()), '<b>iPad · 设置</b>左边分组、右边详情，主题色修改即时预览。', true),
+].join('');
+
+/* ================= 分屏 / 折叠 / 双屏 ================= */
+const splitIpad = () => `<div class="zoom-ipad"><div class="ipad land"><div style="display:flex;height:100%;border-radius:26px;overflow:hidden">
+  <div style="flex:1"><div class="otherapp">${'<div class="ph" style="width:60%"></div><div class="ph"></div><div class="ph" style="width:80%"></div><div class="ph" style="width:70%;height:120px;border-radius:16px"></div><div class="ph"></div><div class="ph" style="width:50%"></div>'.repeat(2)}</div></div>
+  <div class="splitbar"><i></i></div>
+  <div style="width:590px;position:relative"><div class="${scrCls()}" style="border-radius:0">${statusSm('9:41')}<div class="body" style="max-width:480px;margin:0 auto">${topbar()}${hero(NEXT, { size: 78 })}${plotCard()}${groups(false)}</div></div></div></div></div></div>`;
+const fold = () => `<div class="zoom-fold"><div class="fold"><div class="${scrCls()}"><div class="ip">${statusSm()}
+  <div style="flex:1;display:grid;grid-template-columns:1fr 1fr;gap:28px;padding:6px 20px 24px;min-height:0">
+    <div class="ip-col">${topbar()}${hero(NEXT, { size: 72 })}${plotCard()}${groups(false)}</div>
+    <div class="ip-col" style="padding-top:8px">${mhead()}${filterRow()}${calGrid()}${dayCard()}</div></div></div><div class="home-ind"></div></div></div></div>`;
+const duo = () => `<div class="zoom-duo"><div class="duo">
+  <div class="half"><div class="${scrCls()}">${statusSm('9:41')}<div class="body">${topbar()}${hero(NEXT, { size: 72 })}${plotCard()}${groups(false)}</div></div></div>
+  <div class="hinge"></div>
+  <div class="half"><div class="${scrCls()}">${statusSm('')}<div class="body" style="gap:12px">${mhead()}${calGrid()}${dayCard()}</div></div></div></div></div>`;
+document.getElementById('multis').innerHTML = [
+  fig(splitIpad(), '<b>iPad 分屏 1/2</b>窗口变窄后自动切换为 iPhone 布局，内容最大宽度 480pt 并居中；分屏 1/3 和侧拉也是同一布局。', true),
+  fig(fold(), '<b>折叠屏展开</b>左边首页，右边月历和单日卡，正好避开中间折痕。折叠后外屏使用 iPhone 布局。', true),
+  fig(duo(), '<b>双屏设备</b>两块屏各放一栏：左屏首页，右屏月历；铰链两侧不放内容。只用一块屏时也是 iPhone 布局。', true),
+].join('');
+
+/* ================= 设计规范 ================= */
+document.getElementById('themes').innerHTML = THEMES.map(t => `<div class="th scr" style="--acc:${t.c};height:auto;border-radius:20px" onclick="setTheme('${t.c}')">
+  <div class="hero" style="padding:14px 16px"><div class="glow"></div><div class="row" style="font-size:11px"><span>下次响铃</span><span>明天</span></div><div class="bigtime num" style="font-size:44px;margin:8px 0 2px">06:40</div><div class="meta" style="font-size:12px">早班 · 起床</div></div>
+  <div style="display:flex;gap:6px;padding:12px 14px 0">${['var(--soft)', 'var(--fill)', 'var(--deep)', 'var(--ink)'].map(c => `<span style="flex:1;height:18px;border-radius:6px;background:${c}"></span>`).join('')}</div>
+  <div class="nm">${t.pick ? '★ ' : ''}${t.name}<span>${t.note}</span></div></div>`).join('');
+const tokSw = () => `<div class="swr">${[['--paper', '底色'], ['--card', '卡片'], ['--fill', '浅块'], ['--soft', '强调块'], ['--ink', '文字'], ['--deep', '可点文字'], ['--acc', '主题色'], ['--line', '分割线']].map(([v, n]) => `<div style="background:var(${v})"><span style="color:${['--ink', '--deep', '--acc'].includes(v) ? 'var(--paper)' : 'var(--ink)'}">${n}</span></div>`).join('')}</div>`;
+document.getElementById('tokLight').innerHTML = `<h4>亮色令牌</h4>${tokSw()}<div class="typo" style="margin-top:16px">
+  <div><span class="num" style="font-size:44px;font-weight:200;letter-spacing:-.04em">06:40</span><small>时间 · 200 细体</small></div>
+  <div><span style="font-size:24px;font-weight:800">周而复起</span><small>页面标题 · 800</small></div>
+  <div><span style="font-size:15px;font-weight:700">节假日联动</span><small>列表标题 · 700</small></div>
+  <div><span style="font-size:12.5px;font-weight:600;color:var(--ink2)">法定假日跳过，调休补班日自动响铃。</span><small>说明 · 600</small></div></div>`;
+document.getElementById('tokDark').innerHTML = `<h4>暗色令牌</h4>${tokSw()}<div style="margin-top:16px">${groups(false, { noTitle: true })}</div>`;
+document.getElementById('tokComp').innerHTML = `<h4>组件</h4><div style="display:flex;flex-direction:column;gap:12px">
+  <div class="btns"><div class="btn">次要按钮</div><div class="btn solid">主按钮</div></div>
+  <div style="display:flex;gap:10px;align-items:center"><div class="switch"></div><div class="switch off"></div><span class="chip on">已选</span><span class="chip">标签</span></div>
+  <div class="segs"><span class="on">跟随系统</span><span>日间</span><span>暗黑</span></div>
+  <div class="card" style="padding:12px"><div class="cal" style="grid-template-columns:repeat(5,1fr)">
+    <div class="c"><span class="n">7</span><span class="l">上班</span></div><div class="c rest"><span class="n">11</span><span class="l">休息</span></div><div class="c today rest"><span class="n">6</span><span class="l">今天</span></div><div class="c sel"><span class="n">15</span><span class="l">选中</span></div><div class="c skip"><span class="n">20</span><span class="l">跳过</span></div></div></div>
+  <div class="list">${row('shield', '列表行', '图标块 + 标题 + 说明', `${ic('check', 15, 2.4)}正常`, { rtc: 'ok' })}${row('lock', '需要处理', '状态用暖红', '去开启', { rtc: 'warn', warn: true })}</div></div>`;
+/* ================= 点缀 ================= */
+function heroRings(dial = 80, top = 56) {
+  const R = 130, cx = 18 + dial / 2, cy = top + dial / 2, a = -2.5;
+  return `<svg class="horb" width="${R * 2}" height="${R * 2}" viewBox="0 0 ${R * 2} ${R * 2}" fill="none" style="right:${cx - R}px;top:${cy - R}px;left:auto;bottom:auto">
+    <circle cx="${R}" cy="${R}" r="${dial / 2 + 20}" stroke="rgba(255,255,255,.24)"/>
+    <circle cx="${R}" cy="${R}" r="${dial / 2 + 48}" stroke="rgba(255,255,255,.16)" stroke-dasharray="2 5"/>
+    <circle cx="${R}" cy="${R}" r="${dial / 2 + 80}" stroke="rgba(255,255,255,.10)"/>
+    <circle cx="${R + (dial / 2 + 48) * Math.cos(a)}" cy="${R + (dial / 2 + 48) * Math.sin(a)}" r="3" fill="rgba(255,255,255,.8)"/>
+    <circle cx="${R + (dial / 2 + 80) * Math.cos(2.3)}" cy="${R + (dial / 2 + 80) * Math.sin(2.3)}" r="2.2" fill="rgba(255,255,255,.5)"/></svg>`;
+}
+function horb(size = 240, alpha = .2) {
+  const c = size / 2;
+  return `<svg class="horb" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" fill="none">
+    ${[.3, .44, .58].map((k, i) => `<circle cx="${c}" cy="${c}" r="${size * k / 1.2}" stroke="rgba(255,255,255,${alpha - i * .04})" stroke-width="1"/>`).join('')}
+    <circle cx="${c + size * .44 / 1.2 * Math.cos(-1.1)}" cy="${c + size * .44 / 1.2 * Math.sin(-1.1)}" r="3.2" fill="rgba(255,255,255,.75)"/></svg>`;
+}
+const OL = 'color-mix(in srgb, var(--acc) 26%, transparent)';
+const decoSvg = () => `<svg width="440" height="440" viewBox="0 0 440 440" fill="none">
+  <circle cx="220" cy="220" r="96" stroke="${OL}" stroke-width="1.2"/>
+  <circle cx="220" cy="220" r="148" stroke="${OL}" stroke-width="1.4" stroke-dasharray="2 6"/>
+  <circle cx="220" cy="220" r="200" stroke="${OL}" stroke-width="1" opacity=".7"/>
+  <circle cx="${220 + 148 * Math.cos(2.35)}" cy="${220 + 148 * Math.sin(2.35)}" r="5" fill="var(--acc)" opacity=".55"/>
+  <circle cx="${220 + 200 * Math.cos(2.0)}" cy="${220 + 200 * Math.sin(2.0)}" r="3.5" fill="none" stroke="var(--acc)" stroke-opacity=".5" stroke-width="1.4"/>
+  <circle cx="${220 + 96 * Math.cos(2.9)}" cy="${220 + 96 * Math.sin(2.9)}" r="2.5" fill="var(--acc)" opacity=".35"/>
+  ${[[60, 250], [110, 330], [30, 330], [150, 395], [5, 205]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.4" fill="var(--acc)" opacity=".35"/>`).join('')}</svg>`;
+function applyDeco() {
+  document.querySelectorAll('.scr').forEach(s => {
+    if (s.matches('.ringscr, .nodeco, .wall, .wd, .th') || s.querySelector(':scope > .deco')) return;
+    s.insertAdjacentHTML('afterbegin', `<div class="deco"><div class="blob"></div><div class="dots"></div>${decoSvg()}</div>`);
+  });
+}
+document.getElementById('decoTg').addEventListener('click', e => { const d = e.target.dataset.d; if (!d) return;
+  document.body.classList.toggle('no-deco', d === 'off');
+  document.querySelectorAll('#decoTg button').forEach(b => b.classList.toggle('on', b.dataset.d === d)); });
+if (location.hash.includes('nodeco')) document.querySelector('#decoTg [data-d=off]').click();
+
+/* ================= 小组件 ================= */
+const W = {};
+W.small = (o = {}) => `<div class="w s wt ${o.dark ? 'dark' : ''}" style="background:var(--hero);color:#fff;padding:15px;display:flex;flex-direction:column">${horb(220, .22).replace('class="horb"', 'class="horb" style="right:-90px;bottom:-110px"')}
+  <div style="position:relative;font-size:12px;font-weight:700;opacity:.9;display:flex;align-items:center;gap:5px">${ic('bell', 12, 2.6)}明天 · 早班</div>
+  <div class="num" style="position:relative;font-size:48px;font-weight:200;letter-spacing:-.04em;line-height:1;margin-top:auto">06:40</div>
+  <div style="position:relative;font-size:12.5px;font-weight:700;margin-top:6px;opacity:.9">8 小时 09 分后</div></div>`;
+const miniPlot = (n = 7, start = 6, next = 7) => plot(start, next, n).replace('<div class="guides">', '<div class="guides" style="display:none">').replace('padding-right: 26px', '').replace('class="plot"', 'class="plot" style="padding-right:0;grid-template-columns:repeat(' + n + ',1fr)"');
+W.rhythm = (o = {}) => `<div class="w s wt ${o.dark ? 'dark' : ''}" style="background:var(--card);color:var(--ink);padding:14px;display:flex;flex-direction:column">
+  <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800"><span style="color:var(--deep)">本周节奏</span><span style="color:var(--ink3)">4 班 3 休</span></div>
+  <div style="margin-top:auto">${miniPlot()}</div></div>`;
+W.medium = (o = {}) => `<div class="w m wt ${o.dark ? 'dark' : ''}" style="background:var(--card);color:var(--ink);padding:15px 16px;display:flex;gap:14px">
+  <div style="flex:1;display:flex;flex-direction:column;min-width:0"><div style="font-size:12px;font-weight:800;color:var(--deep);display:flex;align-items:center;gap:5px">${ic('bell', 12, 2.6)}明天 周四</div>
+    <div class="num" style="font-size:46px;font-weight:200;letter-spacing:-.04em;line-height:1;margin-top:auto;color:var(--acc)">06:40</div>
+    <div style="font-size:13px;font-weight:800;margin-top:5px">早班 · 起床</div>
+    <div style="font-size:11.5px;font-weight:600;color:var(--ink2);margin-top:2px">8 小时后 · 06:50 再响</div></div>
+  <div style="width:150px;display:flex;flex-direction:column"><div style="font-size:11px;font-weight:700;color:var(--ink3);text-align:right">未来 7 天</div><div style="margin-top:auto">${miniPlot()}</div></div></div>`;
+W.large = (o = {}) => {
+  let g = '';
+  for (let d = 6; d < 20; d++) { const k = shiftOf(d), work = isWork(d);
+    g += `<div style="display:flex;flex-direction:column;align-items:center;gap:3px"><span class="num" style="width:30px;height:30px;border-radius:15px;display:grid;place-items:center;font-size:13px;font-weight:700;${d === 7 ? 'background:var(--acc);color:#fff' : work ? 'background:var(--fill);color:var(--deep)' : 'color:var(--ink3)'};${d === 6 ? 'box-shadow:inset 0 0 0 1.5px var(--acc)' : ''}">${d}</span><span style="font-size:9.5px;font-weight:700;color:${work ? 'var(--ink2)' : 'var(--ink3)'}">${work ? k : '休'}</span></div>`; }
+  return `<div class="w l wt ${o.dark ? 'dark' : ''}" style="background:var(--card);color:var(--ink);padding:14px;display:flex;flex-direction:column;gap:12px">
+    <div style="position:relative;overflow:hidden;border-radius:18px;background:var(--hero);color:#fff;padding:12px 14px;display:flex;align-items:flex-end;justify-content:space-between">${horb(200, .22).replace('class="horb"', 'class="horb" style="right:-60px;top:-80px"')}
+      <div style="position:relative"><div style="font-size:12px;font-weight:700;opacity:.88">下次响铃 · 明天 周四</div><div class="num" style="font-size:44px;font-weight:200;letter-spacing:-.04em;line-height:1;margin-top:6px">06:40</div></div>
+      <div style="position:relative;text-align:right;font-size:12.5px;font-weight:700">早班 · 起床<br><span style="opacity:.8;font-weight:600">8 小时后</span></div></div>
+    <div><div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800;margin-bottom:8px"><span>未来两周</span><span style="color:var(--ink3)">上班 8 天</span></div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);row-gap:8px">${g}</div></div>
+    <div style="border-top:1px solid var(--line)">${[['1月7日 周四', '06:40', '早班 · 起床'], ['1月7日 周四', '06:50', '早班 · 再响一次'], ['1月8日 周五', '06:40', '早班 · 起床']].map(r => `<div style="display:flex;align-items:center;gap:10px;padding:7px 2px;border-bottom:1px solid var(--line)"><span class="num" style="font-size:17px;font-weight:300;width:52px">${r[1]}</span><span style="flex:1;font-size:12.5px;font-weight:700">${r[2]}</span><span style="font-size:11.5px;font-weight:600;color:var(--ink2)">${r[0]}</span></div>`).join('')}</div></div>`;
+};
+const ringSvg = (pct, size = 64, w = 5, col = '#fff') => { const r = size / 2 - w, C = 2 * Math.PI * r;
+  return `<svg width="${size}" height="${size}" style="position:absolute;inset:${(72 - size) / 2}px"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="${w}"/><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${C * pct} ${C}" transform="rotate(-90 ${size / 2} ${size / 2})"/></svg>`; };
+const weekRing = () => { const r = 26, C = 2 * Math.PI * r, seg = C / 7; let s = '';
+  for (let i = 0; i < 7; i++) { const d = 6 + i, on = isWork(d); s += `<circle cx="36" cy="36" r="${r}" fill="none" stroke="${on ? '#fff' : 'rgba(255,255,255,.25)'}" stroke-width="5" stroke-dasharray="${seg - 4} ${C}" transform="rotate(${i * (360 / 7) - 90} 36 36)"/>`; }
+  return `<svg width="72" height="72" style="position:absolute;inset:0">${s}</svg>`; };
+
+const homeScreen = () => `<div class="phone"><div class="scr wall">${statusPhone(true)}<div class="hs">
+  <div class="r">${W.small()}${W.rhythm()}</div>${W.medium()}
+  <div class="apps">${['日历', '天气', '周而复起', '备忘录'].map(n => `<div class="app">${n === '周而复起' ? `<i class="me wt">${ic('bell', 28, 1.8)}</i>` : '<i></i>'}${n}</div>`).join('')}</div></div>
+  <div class="dock"><i></i><i></i><i></i><i></i></div><div class="home-ind" style="background:#fff"></div></div></div>`;
+const homeScreenLarge = () => `<div class="phone"><div class="scr wall">${statusPhone(true)}<div class="hs">${W.large()}
+  <div class="apps">${['时钟', '健康', '周而复起', '设置'].map(n => `<div class="app">${n === '周而复起' ? `<i class="me wt">${ic('bell', 28, 1.8)}</i>` : '<i></i>'}${n}</div>`).join('')}</div></div>
+  <div class="dock"><i></i><i></i><i></i><i></i></div><div class="home-ind" style="background:#fff"></div></div></div>`;
+const lockScreen = () => `<div class="phone"><div class="scr wall">${statusPhone(true)}<div class="lock">
+  <div class="ld">1月6日 星期三 · ${ic('bell', 15, 2.4)} 周四 06:40 早班</div><div class="lt num">22:31</div>
+  <div class="acc"><div class="c">${ringSvg(.66)}<div style="text-align:center;line-height:1.1"><div class="num" style="font-size:15px;font-weight:700">06:40</div><div style="font-size:10px;font-weight:700;opacity:.8">早班</div></div></div>
+    <div class="rect"><div style="font-size:11.5px;font-weight:700;opacity:.85;display:flex;align-items:center;gap:4px">${ic('bell', 11, 2.6)}周而复起 · 明天</div><div class="num" style="font-size:28px;font-weight:600;line-height:1.1">06:40</div><div style="font-size:11px;font-weight:600;opacity:.8">早班 · 06:50 再响</div></div>
+    <div class="c">${weekRing()}<div style="text-align:center;line-height:1.1"><div style="font-size:15px;font-weight:800">4</div><div style="font-size:9.5px;font-weight:700;opacity:.8">本周班</div></div></div></div></div>
+  <div class="notif"><div class="wt" style="width:38px;height:38px;border-radius:10px;background:var(--hero);display:grid;place-items:center;flex:none">${ic('bell', 19)}</div>
+    <div style="flex:1;min-width:0"><div style="font-size:13.5px;font-weight:800">周而复起 · 早班</div><div style="font-size:12px;opacity:.75;margin-top:2px">明天 周四 06:40 响铃 · 已登记系统闹钟</div></div><span style="font-size:11px;opacity:.6">现在</span></div>
+  <div style="position:absolute;bottom:40px;left:0;right:0;display:flex;justify-content:space-between;padding:0 46px;z-index:1"><span style="width:50px;height:50px;border-radius:25px;background:rgba(255,255,255,.18);backdrop-filter:blur(10px)"></span><span style="width:50px;height:50px;border-radius:25px;background:rgba(255,255,255,.18);backdrop-filter:blur(10px)"></span></div>
+  <div class="home-ind" style="background:#fff"></div></div></div>`;
+const standBy = (night) => `<div class="standby ${night ? 'night' : ''}"><div class="scr nodeco">
+  <div class="p wt"><div style="font-size:15px;font-weight:700;color:color-mix(in srgb,var(--acc) 55%,#fff);display:flex;align-items:center;gap:6px">${ic('bell', 15, 2.4)}下次响铃 · 明天 周四</div>
+    <div class="num" style="font-size:118px;font-weight:200;letter-spacing:-.05em;line-height:1;margin-top:auto;color:color-mix(in srgb,var(--acc) 40%,#fff)">06:40</div>
+    <div style="font-size:17px;font-weight:800;margin-top:8px">早班 · 起床 <span style="opacity:.55;font-weight:600">· 8 小时后</span></div></div>
+  <div class="p wt dark" style="background:#111013"><div style="font-size:15px;font-weight:700;color:rgba(255,255,255,.6)">未来两周</div><div style="margin-top:auto">${plot(6, 7, 14).replace(/var\(--card\)/g, '#111013')}</div></div></div></div>`;
+const tintedStrip = () => `<div class="strip wall" style="width:1000px">
+  <div style="display:flex;flex-direction:column;gap:8px;align-items:center"><div style="display:flex;gap:18px">${W.small()}${W.medium()}</div><span style="font-size:12px;font-weight:700;opacity:.8">默认</span></div>
+  <div style="display:flex;flex-direction:column;gap:8px;align-items:center"><div style="display:flex;gap:18px">${W.small({ dark: true }).replace('background:var(--hero)', 'background:linear-gradient(160deg,#1d1814,#2a211c)')}${W.medium({ dark: true })}</div><span style="font-size:12px;font-weight:700;opacity:.8">深色模式</span></div>
+  <div style="display:flex;flex-direction:column;gap:8px;align-items:center;filter:grayscale(1)"><div style="display:flex;gap:18px;opacity:.92">${W.small().replace('background:var(--hero)', 'background:rgba(255,255,255,.16);backdrop-filter:blur(14px)')}${W.medium({ dark: true }).replace('background:var(--card)', 'background:rgba(255,255,255,.14);backdrop-filter:blur(14px)')}</div><span style="font-size:12px;font-weight:700;opacity:.8">着色 / 透明（iOS 18+）</span></div></div>`;
+const androidHome = () => `<div class="andphone"><div class="scr wall and"><div class="punch"></div>
+  <div class="status sm" style="color:#fff;padding:12px 26px 0;height:40px"><span class="num">9:41</span><span class="sys">${sysIcons}</span></div>
+  <div style="position:relative;z-index:1;padding:18px 16px;display:flex;flex-direction:column;gap:14px">
+    <div style="display:flex;gap:14px"><div class="aw wt" style="width:169px;height:169px;background:var(--hero);color:#fff;padding:16px;display:flex;flex-direction:column">${horb(220, .22).replace('class="horb"', 'class="horb" style="position:absolute;right:-90px;bottom:-110px"')}<div style="position:relative;font-size:12.5px;font-weight:700;opacity:.9">明天 · 早班</div><div class="num" style="position:relative;font-size:48px;font-weight:200;letter-spacing:-.04em;margin-top:auto;line-height:1">06:40</div><div style="position:relative;font-size:12.5px;font-weight:700;margin-top:6px">8 小时后</div></div>
+      <div class="aw wt" style="width:169px;height:169px;background:var(--card);color:var(--ink);padding:16px;display:flex;flex-direction:column"><div style="font-size:12.5px;font-weight:800;color:var(--deep)">本周节奏</div><div style="margin-top:auto">${miniPlot()}</div></div></div>
+    <div class="aw wt" style="height:169px;background:var(--card);color:var(--ink);padding:16px 18px;display:flex;gap:14px"><div style="flex:1;display:flex;flex-direction:column"><div style="font-size:12.5px;font-weight:800;color:var(--deep)">明天 周四 · 轮班</div><div class="num" style="font-size:46px;font-weight:200;letter-spacing:-.04em;margin-top:auto;line-height:1;color:var(--acc)">06:40</div><div style="font-size:13px;font-weight:800;margin-top:6px">早班 · 起床</div></div>
+      <div style="width:140px;display:flex;flex-direction:column;justify-content:space-between"><div style="align-self:flex-end;height:34px;padding:0 14px;border-radius:17px;background:var(--fill);color:var(--deep);font-size:13px;font-weight:800;display:flex;align-items:center;gap:5px">${ic('skip', 13, 2.4)}跳过</div>${miniPlot()}</div></div>
+    <div class="aw wt" style="height:68px;border-radius:34px;background:var(--card);color:var(--ink);padding:0 10px 0 12px;display:flex;align-items:center;gap:12px"><span class="wt" style="width:44px;height:44px;border-radius:22px;background:var(--hero);display:grid;place-items:center;color:#fff">${ic('bell', 20)}</span><div style="flex:1"><div class="num" style="font-size:22px;font-weight:300;line-height:1">06:40 <span style="font-size:13px;font-weight:800">早班</span></div><div style="font-size:11.5px;font-weight:600;color:var(--ink2);margin-top:3px">明天 周四 · 8 小时后</div></div><span style="color:var(--ink3)">${ic('chev', 18, 2.4)}</span></div>
+  </div>
+  <div style="position:absolute;bottom:26px;left:16px;right:16px;height:58px;border-radius:29px;background:rgba(255,255,255,.75);display:flex;align-items:center;padding:0 20px;color:#555;font-size:14px;gap:10px;z-index:1">${ic('globe', 18)}搜索</div></div></div>`;
+const specTable = () => `<div class="specs"><table><thead><tr><th>尺寸</th><th>内容</th><th>点击</th><th>状态</th></tr></thead><tbody>
+  <tr><td>iOS 小号 · 下次响铃</td><td>主卡渐变 + 时间 + 倒计时</td><td>打开当天月历</td><td>重做<span class="k">现有</span></td></tr>
+  <tr><td>iOS 小号 · 本周节奏</td><td>7 天节奏图：点越靠上响得越早</td><td>打开月历</td><td>新增</td></tr>
+  <tr><td>iOS 中号</td><td>下次响铃 + 未来 7 天</td><td>打开当天月历</td><td>重做<span class="k">现有</span></td></tr>
+  <tr><td>iOS 大号</td><td>下次响铃 + 两周小月历 + 接下来 3 次</td><td>点日期打开那天</td><td>新增</td></tr>
+  <tr><td>锁屏 · 圆形 / 矩形 / 单行</td><td>倒计时圆环、下次响铃、本周上班天数；单行在日期旁显示“周四 06:40 早班”</td><td>打开 App</td><td>新增</td></tr>
+  <tr><td>StandBy 待机</td><td>大号时间 + 两周节奏；夜间自动变红</td><td>—</td><td>新增（复用小、中号）</td></tr>
+  <tr><td>Android 2×2 / 4×2 / 4×1</td><td>同 iOS；4×2 带“跳过”按钮，4×1 是一条胶囊</td><td>跳过需二次确认</td><td>重做 + 新增</td></tr>
+  <tr><td>数据</td><td colspan="3">现在 publishWidgetPlan 只传了响铃列表。节奏图还需要未来 14 天的每日摘要（日期、班次名、首响时间、是否休息）和当前主题色，需要在桥接里加字段。</td></tr>
+</tbody></table></div>`;
+
+document.getElementById('widgetStage').innerHTML = [
+  fig(homeScreen(), '<b>主屏幕 · 小号 + 中号</b>左小号显示下次响铃（主卡渐变），右小号是本周节奏；中号把两者合在一起。'),
+  fig(homeScreenLarge(), '<b>主屏幕 · 大号</b>上方是下次响铃，中间是两周小月历（上班日浅底、下次响铃实心），下方是接下来 3 次响铃。'),
+  fig(lockScreen(), '<b>锁屏</b>日期旁的单行显示下次响铃；下方是倒计时圆环、矩形详情和“本周上班天数”圆环。响铃登记后的通知卡片也统一风格。'),
+  fig(androidHome(), '<b>Android 主屏幕</b>2×2 下次响铃、2×2 本周节奏、4×2 带“跳过”按钮、4×1 胶囊。圆角更大，符合 Material 3。'),
+  fig(standBy(false), '<b>StandBy 待机（横放充电）</b>左边大号时间，右边两周节奏。黑底，只用主题色的浅色。', true),
+  fig(standBy(true), '<b>StandBy · 夜间</b>系统自动变红，细数字在暗光下也不刺眼。', true),
+  fig(tintedStrip(), '<b>样式变体</b>默认 / 深色模式 / iOS 18 着色与透明模式。着色模式下由系统去色，层次靠深浅和字重保持。', true),
+  fig(`<div style="width:1100px">${specTable()}</div>`, '<b>尺寸与数据清单</b>', true),
+].join('');
+applyDeco();
+</script>
+</body>
+</html>

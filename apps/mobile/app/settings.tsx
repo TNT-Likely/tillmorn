@@ -1,17 +1,24 @@
-import { useCallback, useRef, useState } from 'react';
-import { AppState, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { AppState, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter, useFocusEffect } from 'expo-router';
 import Constants from 'expo-constants';
+import { addDays, diffDays, type Occurrence } from '@core';
 import { AppDialog, DialogCopy, DialogSummary, type AppDialogContent } from '@/components/AppDialog';
 import { Avatar, AvatarEditor } from '@/components/Avatar';
+import { DecorativeBackdrop } from '@/components/DecorativeBackdrop';
 import { useFeedback } from '@/components/Feedback';
-import { PanelButton, PanelIconTile, PanelList, PanelRow, PanelSection } from '@/components/Panel';
+import { HeroCard } from '@/components/HeroCard';
+import { CircleIconButton, PanelList, PanelRow, PanelSection, type PanelIcon } from '@/components/Panel';
+import { buildRhythmDays, RhythmPlot } from '@/components/RhythmPlot';
 import { Sheet } from '@/components/Sheet';
 import { TrialDialog } from '@/components/TrialDialog';
 import { TrialStatus } from '@/components/TrialStatus';
-import { useLocale } from '@/i18n';
+import { useLocale, usesChineseHolidaysByDefault } from '@/i18n';
+import { alarmUiCopy } from '@/i18n/alarmUi';
+import { planningMessages } from '@/i18n/planning';
 import { commonCopy, settingsCopy } from '@/i18n/settings';
 import { clockLabel } from '@/lib/clock';
 import { dateLabel } from '@/lib/labels';
@@ -32,7 +39,7 @@ import {
 } from '@/services/permissions';
 import { checkUpdate, downloadAndInstall } from '@/services/updater';
 import { usePrefs } from '@/stores/prefs';
-import { THEME_COLORS, useTheme } from '@/theme';
+import { rgba, THEME_COLORS, useTheme } from '@/theme';
 import { scheduleRefresher } from '../modules/zf-alarm/src';
 import { isAlarmKitAvailable } from '../modules/zf-alarm-ios/src';
 import { getVersion, isUpdateSupported } from '../modules/zf-update/src';
@@ -42,16 +49,22 @@ const android = Platform.OS === 'android';
 const canUpdate = isUpdateSupported();
 const canChooseAppLanguage = Platform.OS === 'ios' || (android && Number(Platform.Version) >= 33);
 
+type SettingsCategory = 'reliability' | 'appearance' | 'data' | 'app';
+
 export default function SettingsScreen() {
   const router = useRouter();
   const t = useTheme();
+  const { width } = useWindowDimensions();
+  const isWideSettings = width >= 820;
   const locale = useLocale();
   const common = commonCopy[locale];
   const copy = settingsCopy[locale];
-  const p = t.panel;
+  const trialCopy = alarmUiCopy[locale].trial;
+  const { common: planCommon, home: homeCopy, avatar: avatarCopy } = planningMessages[locale];
   const notify = useFeedback();
-  const { now, upcoming, state: schedule } = useFutureSchedule();
+  const { groups, now, calendar, upcoming, state: schedule } = useFutureSchedule();
   const next = upcoming[0];
+  const today = todayISO(new Date(now));
   const readiness = scheduleMessage(next, now, schedule);
   const [hasRecovery, setHasRecovery] = useState(false);
   const { themeIdx, setThemeIdx, mode, setMode, avatarImage } = usePrefs();
@@ -60,6 +73,7 @@ export default function SettingsScreen() {
   const [dialog, setDialog] = useState<AppDialogContent | 'permissions' | 'avatar' | 'trial' | null>(null);
   const [busy, setBusy] = useState(false);
   const [repickAfterDismiss, setRepickAfterDismiss] = useState(false);
+  const [category, setCategory] = useState<SettingsCategory>('reliability');
   const pending = useRef(false);
   const holiday = holidayInfo();
   const exactAvailable = android || isAlarmKitAvailable();
@@ -86,6 +100,83 @@ export default function SettingsScreen() {
     const sub = AppState.addEventListener('change', (state) => { if (state === 'active') refresh(); });
     return () => { active = false; sub.remove(); };
   }, []));
+
+  const registeredCount = useMemo(
+    () =>
+      Object.values(schedule.entries).filter(
+        (entry) => entry.delivery === 'system' || entry.delivery === 'notification',
+      ).length,
+    [schedule.entries],
+  );
+
+  const groupNames = useMemo(() => new Map(groups.map((group) => [group.id, group.name])), [groups]);
+
+  const showHolidays =
+    usesChineseHolidaysByDefault() ||
+    groups.some((group) => group.holidayMode !== 'raw' && group.rule.kind !== 'customDates');
+
+  const previewDaysCount = width >= 1060 ? 14 : 7;
+
+  const previewOccurrence = useMemo<Occurrence>(() => {
+    if (next) return next;
+    return {
+      groupId: '__preview__',
+      date: addDays(today, 1),
+      timeId: '__preview__',
+      hour: 6,
+      minute: 40,
+      shiftName: locale === 'zh-CN' ? '早班' : 'Early',
+      label: locale === 'zh-CN' ? '起床' : 'Wake up',
+      reason: 'rule',
+    };
+  }, [next, today, locale]);
+
+  const previewGroupNames = useMemo(() => {
+    if (next) return groupNames;
+    return new Map([['__preview__', locale === 'zh-CN' ? '轮班' : 'Shifts']]);
+  }, [next, groupNames, locale]);
+
+  const previewStatus = useMemo(
+    () =>
+      next
+        ? readiness
+        : ({
+            title: locale === 'zh-CN' ? '已登记系统闹钟' : 'System alarm scheduled',
+            tone: 'success',
+          } as const),
+    [next, readiness, locale],
+  );
+
+  const previewRhythmDays = useMemo(() => {
+    if (groups.some((g) => g.enabled)) {
+      return buildRhythmDays({
+        groups,
+        calendar,
+        start: today,
+        daysCount: previewDaysCount,
+        showHolidays,
+        locale,
+      });
+    }
+    const pattern = [
+      { work: true, hour: 6 + 40 / 60, zh: '早', en: 'AM' },
+      { work: true, hour: 6 + 40 / 60, zh: '早', en: 'AM' },
+      { work: true, hour: 17, zh: '晚', en: 'PM' },
+      { work: true, hour: 17, zh: '晚', en: 'PM' },
+      { work: false, zh: '休', en: 'Off' },
+      { work: false, zh: '休', en: 'Off' },
+    ] as const;
+    return Array.from({ length: previewDaysCount }, (_, idx) => {
+      const slot = pattern[(idx + 5) % pattern.length]!;
+      return {
+        date: addDays(today, idx),
+        firstHour: slot.work ? slot.hour : undefined,
+        shortLabel: locale === 'zh-CN' ? slot.zh : slot.en,
+        work: slot.work,
+        count: slot.work ? 1 : 0,
+      };
+    });
+  }, [groups, calendar, today, previewDaysCount, showHolidays, locale]);
 
   function showError(title: string, reason: unknown, retry?: () => void) {
     const message = reason instanceof Error ? reason.message : String(reason);
@@ -184,7 +275,7 @@ export default function SettingsScreen() {
     });
   }
 
-  function showHolidays() {
+  function showHolidaysDialog() {
     const refresh = () => void run(copy.holidayUpdateFailed, async () => {
       const added = await refreshHolidays();
       if (added) await syncAll();
@@ -261,131 +352,356 @@ export default function SettingsScreen() {
   const permissionsLabel = permissions === null ? copy.checkNotificationsAndAlarms
     : authorized ? (exactAvailable ? copy.notificationsAndAlarmsEnabled : copy.notificationsEnabled)
       : copy.checkMissingPermissions;
+
   const lastSync = schedule.syncedAt ? new Date(schedule.syncedAt) : null;
   const resyncDetail = lastSync
     ? copy.lastSynced(clockLabel({ hour: lastSync.getHours(), minute: lastSync.getMinutes() }, locale))
     : copy.resyncDetail;
 
-  return (
-    <Sheet title={common.settings} appearance="panel">
-      <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}
-        pointerEvents={busy ? 'none' : 'auto'}>
-        <PanelSection title={copy.alarmsAndReliability}>
-          <View style={[styles.reliability, { backgroundColor: t.accentSoft }]}>
-            <PanelIconTile icon="shield-checkmark-outline" />
-            <View style={styles.reliabilityCopy}>
-              <Text style={[styles.reliabilityTitle, { color: t.text }]}>
-                {readiness.title}
-              </Text>
-              <Text style={[styles.caption, { color: p.muted }]}>{next
-                ? dateLabel(next.date, locale) + ' · ' + clockLabel(next, locale)
-                : copy.noUpcomingAlarm}</Text>
-            </View>
-            <PanelButton label={common.tryAlarm} variant="primary" onPress={() => setDialog('trial')} disabled={busy} />
-          </View>
-          <PanelRow icon="notifications-outline" title={copy.permissionsStatus} detail={permissionsLabel} onPress={openPermissions} divider />
-          {android ? (
-            <PanelRow icon="shield-outline" title={copy.alarmSetup} detail={copy.alarmSetupDetail}
-              onPress={() => router.push('/guide')} divider />
-          ) : null}
-          <PanelRow icon="refresh-outline" title={copy.resyncAlarms} detail={resyncDetail} onPress={confirmResync} divider />
-          {android && __DEV__ ? (
-            <PanelRow icon="construct-outline" title={copy.registerRefresher} divider onPress={() => {
-              try {
-                scheduleRefresher(3, 30);
-                notify(copy.refresherRegistered);
-              } catch (error) {
-                showError(copy.refresherFailed, error);
-              }
-            }} />
-          ) : null}
-        </PanelSection>
+  const nextDayLabel = next
+    ? diffDays(next.date, today) === 0
+      ? planCommon.today
+      : diffDays(next.date, today) === 1
+        ? homeCopy.tomorrow
+        : dateLabel(next.date, locale)
+    : '';
 
-        <TrialStatus />
+  const summarySubtitle = next
+    ? [
+        `${copy.nextPrefix} · ${nextDayLabel} ${clockLabel(next, locale)}`,
+        registeredCount > 0 ? copy.registeredSummary(registeredCount) : readiness.title,
+      ].join(' · ')
+    : copy.noUpcomingAlarm;
 
-        <PanelSection title={copy.appearanceAndProfile}>
-          <View style={styles.appearance}>
-            <Text style={[styles.groupLabel, { color: t.text }]}>{copy.appearanceMode}</Text>
-            <View style={[styles.segment, { backgroundColor: p.raised }]}>
-              {appearances.map((item) => {
-                const selected = item === mode;
-                return (
-                  <Pressable key={item} accessibilityRole="button" accessibilityState={{ selected }}
-                    onPress={() => setMode(item)}
-                    style={[styles.mode, selected && { backgroundColor: p.surface }]}>
-                    <Text style={[styles.modeText, { color: selected ? p.accent : p.muted }]}>{copy.appearances[item]}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-            <Text style={[styles.groupLabel, { color: t.text }]}>{copy.themeColor}</Text>
-            <View style={styles.palette}>
-              {THEME_COLORS.map((swatch, i) => {
-                const selected = themeIdx === i;
-                const name = copy.swatchNames[i] ?? swatch.name;
-                return (
-                  <Pressable key={swatch.name} accessibilityRole="button" accessibilityState={{ selected }}
-                    accessibilityLabel={copy.themeColorLabel(name)} onPress={() => setThemeIdx(i)}
-                    style={[styles.swatch, selected && { backgroundColor: t.accentSoft }]}>
-                    <View style={[styles.dot, { backgroundColor: swatch[t.scheme] }]}>
-                      {selected ? <Ionicons name="checkmark-sharp" size={16} color="#151515" /> : null}
-                    </View>
-                    <Text style={[styles.swatchName, { color: selected ? t.text : p.muted }]}>{name}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-          <PanelRow icon="person-outline" title={copy.homeAvatar} value={<Avatar image={avatarImage} size={30} />}
-            onPress={() => setDialog('avatar')} divider />
-          <PanelRow icon="grid-outline" title={copy.widgets} detail={copy.widgetsDetail} divider onPress={() => setDialog({
+  const selectedThemeName = copy.swatchNames[themeIdx] ?? t.themeName;
+  const trialRowDetail =
+    locale === 'zh-CN' ? '30 秒后试响一次，锁屏观察效果' : trialCopy.instructions;
+
+  const permissionStatusValue =
+    permissions === null ? (
+      common.needsCheck
+    ) : authorized ? (
+      <View style={styles.inlineStatus}>
+        <Ionicons name="checkmark-circle-outline" size={15} color={t.deep} />
+        <Text style={[styles.inlineStatusText, { color: t.deep }]}>{copy.normal}</Text>
+      </View>
+    ) : (
+      <Text style={[styles.inlineStatusText, { color: t.panel.warning }]}>{common.needsPermission}</Text>
+    );
+
+  const summaryCard = (
+    <View style={[styles.profileCard, { backgroundColor: t.surface, boxShadow: t.cardShadow }]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={copy.homeAvatar}
+        onPress={() => setDialog('avatar')}
+        style={({ pressed }) => [pressed && { opacity: 0.85 }]}
+      >
+        {avatarImage ? (
+          <Avatar image={avatarImage} size={56} />
+        ) : (
+          <LinearGradient
+            colors={[t.heroStart, t.heroMid, t.heroEnd]}
+            locations={[0, 0.42, 1]}
+            start={{ x: 0.14, y: 0 }}
+            end={{ x: 0.86, y: 1 }}
+            style={styles.profileBadge}
+          >
+            <Ionicons name="sunny-outline" size={26} color="#FFFFFF" />
+          </LinearGradient>
+        )}
+      </Pressable>
+      <View style={styles.profileCopy}>
+        <Text style={[styles.profileTitle, { color: t.text }]}>{common.appName}</Text>
+        <Text style={[styles.profileSubtitle, { color: t.text2 }]}>{summarySubtitle}</Text>
+      </View>
+    </View>
+  );
+
+  const reliabilityRows = (
+    <>
+      <PanelRow
+        icon="shield-checkmark-outline"
+        title={copy.permissionsStatus}
+        detail={permissionsLabel}
+        value={permissionStatusValue}
+        tone={permissions !== null && !authorized ? 'warning' : undefined}
+        onPress={openPermissions}
+      />
+      {android ? (
+        <PanelRow
+          icon="battery-half-outline"
+          title={copy.alarmSetup}
+          detail={copy.alarmSetupDetail}
+          onPress={() => router.push('/guide')}
+          divider
+        />
+      ) : null}
+      <PanelRow
+        icon="play-outline"
+        title={trialCopy.title}
+        detail={trialRowDetail}
+        onPress={() => setDialog('trial')}
+        divider
+      />
+      <PanelRow
+        icon="refresh-outline"
+        title={copy.resyncAlarms}
+        detail={resyncDetail}
+        onPress={confirmResync}
+        divider
+      />
+      {android && __DEV__ ? (
+        <PanelRow
+          icon="construct-outline"
+          title={copy.registerRefresher}
+          divider
+          onPress={() => {
+            try {
+              scheduleRefresher(3, 30);
+              notify(copy.refresherRegistered);
+            } catch (error) {
+              showError(copy.refresherFailed, error);
+            }
+          }}
+        />
+      ) : null}
+    </>
+  );
+
+  const appearanceRows = (
+    <>
+      <View style={styles.controlBlock}>
+        <Text style={[styles.controlTitle, { color: t.text }]}>{copy.appearanceMode}</Text>
+        <View style={[styles.segment, { backgroundColor: t.fill }]}>
+          {appearances.map((item) => {
+            const selected = item === mode;
+            return (
+              <Pressable
+                key={item}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                onPress={() => setMode(item)}
+                style={[
+                  styles.segmentItem,
+                  selected && { backgroundColor: t.surface, boxShadow: t.cardShadow },
+                ]}
+              >
+                <Text style={[styles.segmentText, { color: selected ? t.text : t.text2 }]}>
+                  {copy.appearances[item]}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+
+      <View style={[styles.controlBlock, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.line }]}>
+        <View style={styles.swatchHeader}>
+          <Text style={[styles.controlTitle, { color: t.text }]}>{copy.themeColor}</Text>
+          <Text style={[styles.swatchCurrent, { color: t.text2 }]}>{selectedThemeName}</Text>
+        </View>
+        <View style={[styles.swatchRow, isWideSettings && styles.swatchRowWide]}>
+          {THEME_COLORS.map((swatch, i) => {
+            const selected = themeIdx === i;
+            const name = copy.swatchNames[i] ?? swatch.name;
+            const color = swatch[t.scheme];
+            return (
+              <Pressable
+                key={swatch.name}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                accessibilityLabel={copy.themeColorLabel(name)}
+                onPress={() => {
+                  setThemeIdx(i);
+                  void syncAll().catch(() => {});
+                }}
+                style={({ pressed }) => [
+                  styles.swatchRing,
+                  selected && { borderColor: color, backgroundColor: t.surface },
+                  pressed && { opacity: 0.8 },
+                ]}
+              >
+                <View style={[styles.swatchFill, { backgroundColor: color }]} />
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+
+      <PanelRow
+        icon="image-outline"
+        title={copy.homeAvatar}
+        detail={avatarImage ? avatarCopy.custom : avatarCopy.default}
+        value={<Avatar image={avatarImage} size={30} />}
+        onPress={() => setDialog('avatar')}
+        divider
+      />
+      <PanelRow
+        icon="grid-outline"
+        title={copy.widgets}
+        detail={copy.widgetsDetail}
+        divider
+        onPress={() =>
+          setDialog({
             title: copy.addWidget,
             children: <DialogCopy>{android ? copy.addWidgetAndroid : copy.addWidgetIos}</DialogCopy>,
-          })} />
-        </PanelSection>
+          })
+        }
+      />
+    </>
+  );
 
-        <PanelSection title={copy.dataAndBackups}>
-          <PanelRow icon="calendar-outline" title={copy.chinesePublicHolidays} detail={copy.holidayCatalog(holiday.years.join(' / '))}
-            onPress={showHolidays} />
-          <PanelRow icon="share-outline" title={copy.exportBackup} detail={copy.exportBackupDetail} onPress={showExport} divider />
-          <PanelRow icon="download-outline" title={copy.restoreBackup} detail={copy.restoreBackupDetail} onPress={selectBackup} divider />
-          {hasRecovery ? <PanelRow icon="arrow-undo-outline" title={copy.recoveryCopy} detail={copy.recoveryCopyDetail} divider
-            onPress={() => void run(copy.recoveryCopyFailed, async () => {
+  const dataRows = (
+    <>
+      <PanelRow
+        icon="flag-outline"
+        title={copy.chinesePublicHolidays}
+        detail={copy.holidayCatalog(holiday.years.join(' / '))}
+        value={<Text style={[styles.actionHint, { color: t.deep }]}>{copy.checkNewYears}</Text>}
+        onPress={showHolidaysDialog}
+      />
+      <PanelRow
+        icon="calendar-outline"
+        title={copy.exportSchedule}
+        detail={copy.exportScheduleDetail}
+        divider
+        onPress={() =>
+          void run(copy.exportScheduleFailed, () => exportCalendar(useGroups.getState().groups, todayISO(), 30))
+        }
+      />
+      <PanelRow
+        icon="download-outline"
+        title={copy.exportBackup}
+        detail={copy.exportBackupDetail}
+        onPress={showExport}
+        divider
+      />
+      <PanelRow
+        icon="cloud-upload-outline"
+        title={copy.restoreBackup}
+        detail={copy.restoreBackupDetail}
+        onPress={selectBackup}
+        divider
+      />
+      {hasRecovery ? (
+        <PanelRow
+          icon="arrow-undo-outline"
+          title={copy.recoveryCopy}
+          detail={copy.recoveryCopyDetail}
+          divider
+          onPress={() =>
+            void run(copy.recoveryCopyFailed, async () => {
               const recovery = await getRecoveryBackup();
               if (recovery) previewRestore(copy.recoveryCopy, recovery);
-            })} /> : null}
-          <PanelRow icon="calendar-clear-outline" title={copy.exportSchedule} detail={copy.exportScheduleDetail} divider
-            onPress={() => void run(copy.exportScheduleFailed, () => exportCalendar(useGroups.getState().groups, todayISO(), 30))} />
-        </PanelSection>
+            })
+          }
+        />
+      ) : null}
+    </>
+  );
 
-        <PanelSection title={copy.app}>
-          <PanelRow icon="language-outline" title={copy.appLanguage}
-            detail={canChooseAppLanguage ? copy.appLanguageDetail : copy.deviceLanguageDetail}
-            value={locale === 'zh-CN' ? '简体中文' : 'English'}
-            onPress={canChooseAppLanguage ? () => void run(copy.openAppSettingsFailed, Linking.openSettings) : undefined} />
-          <PanelRow icon="cloud-download-outline" title={canUpdate ? copy.checkForUpdates : copy.appUpdates}
-            detail={canUpdate ? 'GitHub Releases' : copy.appUpdatesDetail}
-            value={version ? 'v' + version : undefined} onPress={canUpdate ? checkVersion : undefined} divider />
-          <PanelRow icon="information-circle-outline" title={copy.aboutApp} detail={copy.aboutAppDetail}
-            onPress={() => router.push('/about')} divider />
-        </PanelSection>
-      </ScrollView>
+  const appRows = (
+    <>
+      <PanelRow
+        icon="globe-outline"
+        title={copy.appLanguage}
+        detail={canChooseAppLanguage ? copy.appLanguageDetail : copy.deviceLanguageDetail}
+        value={locale === 'zh-CN' ? '简体中文' : 'English'}
+        onPress={canChooseAppLanguage ? () => void run(copy.openAppSettingsFailed, Linking.openSettings) : undefined}
+      />
+      <PanelRow
+        icon="arrow-down-circle-outline"
+        title={canUpdate ? copy.checkForUpdates : copy.appUpdates}
+        detail={canUpdate ? (version ? `${copy.currentVersion} v${version}` : 'GitHub Releases') : copy.appUpdatesDetail}
+        value={!canUpdate && version ? 'v' + version : undefined}
+        onPress={canUpdate ? checkVersion : undefined}
+        divider
+      />
+      <PanelRow
+        icon="information-circle-outline"
+        title={copy.aboutApp}
+        detail={copy.aboutAppDetail}
+        onPress={() => router.push('/about')}
+        divider
+      />
+    </>
+  );
 
+  const sidebarItems: ReadonlyArray<{
+    key: SettingsCategory | 'about';
+    icon: PanelIcon;
+    label: string;
+  }> = [
+    { key: 'reliability', icon: 'shield-outline', label: copy.alarmsAndReliability },
+    { key: 'appearance', icon: 'color-palette-outline', label: copy.appearanceAndProfile },
+    { key: 'data', icon: 'download-outline', label: copy.dataAndBackups },
+    { key: 'app', icon: 'globe-outline', label: copy.app },
+    { key: 'about', icon: 'information-circle-outline', label: copy.aboutApp },
+  ];
+
+  const categoryTitle =
+    category === 'reliability'
+      ? copy.alarmsAndReliability
+      : category === 'appearance'
+        ? copy.appearanceAndProfile
+        : category === 'data'
+          ? copy.dataAndBackups
+          : copy.app;
+
+  const dialogs = (
+    <>
       {dialog === 'avatar' ? <AvatarEditor onClose={close} /> : null}
       {dialog === 'trial' ? <TrialDialog onClose={close} /> : null}
       {dialog === 'permissions' ? (
-        <AppDialog title={copy.alarmPermissions} onClose={close} busy={busy} onConfirm={changePermissions}
-          confirm={authorized ? common.done : !permissions ? copy.recheck : canRequest ? copy.grantPermissions : copy.openSystemSettings}>
+        <AppDialog
+          title={copy.alarmPermissions}
+          onClose={close}
+          busy={busy}
+          onConfirm={changePermissions}
+          confirm={
+            authorized
+              ? common.done
+              : !permissions
+                ? copy.recheck
+                : canRequest
+                  ? copy.grantPermissions
+                  : copy.openSystemSettings
+          }
+        >
           <PanelList inset>
-            <PanelRow icon="notifications-outline" title={common.notifications} detail={copy.alarmNotificationsDetail}
-              value={<PermissionBadge enabled={permissions?.notifications} />} />
-            {exactAvailable ? <PanelRow icon="alarm-outline" title={android ? common.exactAlarms : copy.alarmPermission}
-              detail={copy.alarmTimingDetail} value={<PermissionBadge enabled={permissions?.exactAlarms} />} divider /> : null}
-            {android && Number(Platform.Version) >= 34 ? <PanelRow icon="expand-outline" title={copy.fullScreenAlerts}
-              value={<PermissionBadge enabled={permissions?.fullScreen} />} divider
-              onPress={permissions?.fullScreen === false ? () => void run(copy.openFullScreenSettingsFailed, async () => {
-                await openAlarmPermissionSettings('fullScreen'); close();
-              }) : undefined} /> : null}
+            <PanelRow
+              icon="notifications-outline"
+              title={common.notifications}
+              detail={copy.alarmNotificationsDetail}
+              value={<PermissionBadge enabled={permissions?.notifications} />}
+            />
+            {exactAvailable ? (
+              <PanelRow
+                icon="alarm-outline"
+                title={android ? common.exactAlarms : copy.alarmPermission}
+                detail={copy.alarmTimingDetail}
+                value={<PermissionBadge enabled={permissions?.exactAlarms} />}
+                divider
+              />
+            ) : null}
+            {android && Number(Platform.Version) >= 34 ? (
+              <PanelRow
+                icon="expand-outline"
+                title={copy.fullScreenAlerts}
+                value={<PermissionBadge enabled={permissions?.fullScreen} />}
+                divider
+                onPress={
+                  permissions?.fullScreen === false
+                    ? () =>
+                        void run(copy.openFullScreenSettingsFailed, async () => {
+                          await openAlarmPermissionSettings('fullScreen');
+                          close();
+                        })
+                    : undefined
+                }
+              />
+            ) : null}
           </PanelList>
           {permissions && !authorized ? (
             <DialogCopy>{canRequest ? copy.testAfterGrant : copy.grantInSystemSettings}</DialogCopy>
@@ -393,9 +709,179 @@ export default function SettingsScreen() {
         </AppDialog>
       ) : null}
       {dialog && typeof dialog === 'object' ? (
-        <AppDialog {...dialog} onClose={close} busy={busy} visible={!repickAfterDismiss}
-          onDismiss={repickAfterDismiss ? () => { setRepickAfterDismiss(false); selectBackup(); } : undefined} />
+        <AppDialog
+          {...dialog}
+          onClose={close}
+          busy={busy}
+          visible={!repickAfterDismiss}
+          onDismiss={
+            repickAfterDismiss
+              ? () => {
+                  setRepickAfterDismiss(false);
+                  selectBackup();
+                }
+              : undefined
+          }
+        />
       ) : null}
+    </>
+  );
+
+  if (isWideSettings) {
+    return (
+      <DecorativeBackdrop>
+        <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={styles.host}>
+          <View style={styles.splitRoot} pointerEvents={busy ? 'none' : 'auto'}>
+            <View
+              style={[
+                styles.sidebar,
+                {
+                  backgroundColor: rgba(t.surface, 0.72),
+                  borderRightColor: t.line,
+                },
+              ]}
+            >
+              <View style={styles.sidebarHeader}>
+                <CircleIconButton
+                  icon="chevron-back"
+                  accessibilityLabel={common.closePage(common.settings)}
+                  onPress={() => router.back()}
+                />
+                <Text accessibilityRole="header" style={[styles.sidebarTitle, { color: t.text }]}>
+                  {common.settings}
+                </Text>
+              </View>
+
+              <View style={styles.sidebarNav}>
+                {sidebarItems.map((item) => {
+                  const active = item.key === category;
+                  return (
+                    <Pressable
+                      key={item.key}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: active }}
+                      onPress={() => {
+                        if (item.key === 'about') {
+                          router.push('/about');
+                        } else {
+                          setCategory(item.key);
+                        }
+                      }}
+                      style={({ pressed }) => [
+                        styles.sidebarItem,
+                        active && { backgroundColor: t.primary },
+                        !active && pressed && { backgroundColor: t.fill },
+                      ]}
+                    >
+                      <View
+                        style={[
+                          styles.sidebarTile,
+                          {
+                            backgroundColor: active ? 'rgba(255,255,255,0.22)' : t.accentSoft,
+                          },
+                        ]}
+                      >
+                        <Ionicons name={item.icon} size={16} color={active ? '#FFFFFF' : t.deep} />
+                      </View>
+                      <Text
+                        numberOfLines={1}
+                        style={[styles.sidebarLabel, { color: active ? '#FFFFFF' : t.text }]}
+                      >
+                        {item.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+
+            <ScrollView
+              style={styles.detailScroll}
+              contentContainerStyle={styles.detailContent}
+              showsVerticalScrollIndicator={false}
+            >
+              <Text accessibilityRole="header" style={[styles.detailHeading, { color: t.text }]}>
+                {categoryTitle}
+              </Text>
+
+              {category === 'reliability' ? (
+                <>
+                  {summaryCard}
+                  <PanelList>{reliabilityRows}</PanelList>
+                  <TrialStatus />
+                </>
+              ) : null}
+
+              {category === 'appearance' ? (
+                <>
+                  <PanelList>{appearanceRows}</PanelList>
+                  <View style={styles.previewSection}>
+                    <Text accessibilityRole="header" style={[styles.previewTitle, { color: t.text2 }]}>
+                      {copy.preview}
+                    </Text>
+                    <View style={styles.previewGrid}>
+                      <View style={styles.previewCol}>
+                        <HeroCard
+                          compact
+                          timeSize={56}
+                          dialSize={66}
+                          first={previewOccurrence}
+                          upcoming={[previewOccurrence]}
+                          groupNames={previewGroupNames}
+                          today={today}
+                          now={now}
+                          status={previewStatus}
+                        />
+                      </View>
+                      <View
+                        style={[
+                          styles.previewCol,
+                          styles.previewPlotCard,
+                          { backgroundColor: t.surface, boxShadow: t.cardShadow },
+                        ]}
+                      >
+                        <RhythmPlot
+                          days={previewRhythmDays}
+                          today={today}
+                          nextDate={previewOccurrence.date}
+                          withCard={false}
+                        />
+                      </View>
+                    </View>
+                  </View>
+                </>
+              ) : null}
+
+              {category === 'data' ? <PanelList>{dataRows}</PanelList> : null}
+              {category === 'app' ? <PanelList>{appRows}</PanelList> : null}
+            </ScrollView>
+          </View>
+          {dialogs}
+        </SafeAreaView>
+      </DecorativeBackdrop>
+    );
+  }
+
+  return (
+    <Sheet title={common.settings} variant="page">
+      <ScrollView
+        contentContainerStyle={styles.container}
+        showsVerticalScrollIndicator={false}
+        pointerEvents={busy ? 'none' : 'auto'}
+      >
+        {summaryCard}
+
+        <PanelSection title={copy.alarmsAndReliability}>{reliabilityRows}</PanelSection>
+
+        <TrialStatus />
+
+        <PanelSection title={copy.appearanceAndProfile}>{appearanceRows}</PanelSection>
+
+        <PanelSection title={copy.dataAndBackups}>{dataRows}</PanelSection>
+
+        <PanelSection title={copy.app}>{appRows}</PanelSection>
+      </ScrollView>
+      {dialogs}
     </Sheet>
   );
 }
@@ -418,8 +904,12 @@ function VersionDetails({ current, next, notes }: { current: string; next: strin
   const copy = settingsCopy[useLocale()];
   return (
     <>
-      <LinearGradient colors={[t.panel.raised, t.accentSoft]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-        style={[styles.versions, { borderColor: t.heroBorder }]}>
+      <LinearGradient
+        colors={[t.panel.raised, t.accentSoft]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={[styles.versions, { borderColor: t.heroBorder }]}
+      >
         <View style={styles.version}>
           <DialogCopy centered>{copy.currentVersion}</DialogCopy>
           <Text style={[styles.versionNumber, { color: t.text }]}>{'v' + current}</Text>
@@ -430,30 +920,198 @@ function VersionDetails({ current, next, notes }: { current: string; next: strin
           <Text style={[styles.versionNumber, { color: t.panel.accent }]}>{'v' + next}</Text>
         </View>
       </LinearGradient>
-      {notes.trim() ? <PanelList inset><PanelRow icon="list-outline" title={copy.releaseNotes} detail={notes.trim()} /></PanelList> : null}
+      {notes.trim() ? (
+        <PanelList inset>
+          <PanelRow icon="list-outline" title={copy.releaseNotes} detail={notes.trim()} />
+        </PanelList>
+      ) : null}
       <DialogCopy>{copy.systemInstallerInstructions}</DialogCopy>
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 16, paddingBottom: 26, gap: 15 },
-  reliability: { flexDirection: 'row', alignItems: 'center', gap: 9, padding: 11 },
-  reliabilityCopy: { flex: 1, minWidth: 0 },
-  reliabilityTitle: { fontSize: 14, fontWeight: '700' },
-  caption: { fontSize: 12, marginTop: 3 },
-  appearance: { padding: 12, gap: 8 },
-  groupLabel: { fontSize: 13, fontWeight: '700' },
-  segment: { flexDirection: 'row', borderRadius: 13, padding: 3, gap: 3, marginBottom: 6 },
-  mode: { flex: 1, minHeight: 41, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 4, borderRadius: 10 },
-  modeText: { textAlign: 'center', fontSize: 12, fontWeight: '700' },
-  palette: { flexDirection: 'row', gap: 2 },
-  swatch: { flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 5, borderRadius: 10 },
-  dot: { height: 24, width: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  swatchName: { fontSize: 10.5, textAlign: 'center' },
-  permission: { flexDirection: 'row', gap: 3, alignItems: 'center', paddingHorizontal: 8, paddingVertical: 5, borderRadius: 18 },
+  host: { flex: 1 },
+  container: {
+    width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
+    paddingHorizontal: 18,
+    paddingTop: 6,
+    paddingBottom: 30,
+    gap: 14,
+  },
+  profileCard: {
+    borderRadius: 24,
+    padding: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
+  profileBadge: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  profileCopy: { flex: 1, minWidth: 0 },
+  profileTitle: { fontSize: 18, fontWeight: '800', letterSpacing: -0.2 },
+  profileSubtitle: { fontSize: 12.5, fontWeight: '600', marginTop: 3, lineHeight: 18 },
+  inlineStatus: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  inlineStatusText: { fontSize: 13, fontWeight: '700' },
+  actionHint: { fontSize: 13, fontWeight: '700' },
+  controlBlock: {
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    gap: 10,
+  },
+  controlTitle: { fontSize: 15, fontWeight: '700' },
+  segment: {
+    flexDirection: 'row',
+    borderRadius: 14,
+    padding: 3,
+    gap: 3,
+  },
+  segmentItem: {
+    flex: 1,
+    minHeight: 36,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 6,
+    borderRadius: 11,
+  },
+  segmentText: { textAlign: 'center', fontSize: 13, fontWeight: '700' },
+  swatchHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  swatchCurrent: { fontSize: 13, fontWeight: '600' },
+  swatchRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 8,
+  },
+  swatchRowWide: {
+    gap: 12,
+  },
+  swatchRing: {
+    width: 43,
+    height: 43,
+    borderRadius: 21.5,
+    borderWidth: 2,
+    borderColor: 'transparent',
+    padding: 2.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  swatchFill: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+  },
+  splitRoot: {
+    flex: 1,
+    flexDirection: 'row',
+  },
+  sidebar: {
+    width: 292,
+    borderRightWidth: StyleSheet.hairlineWidth,
+    padding: 16,
+    gap: 12,
+  },
+  sidebarHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 2,
+    paddingBottom: 4,
+  },
+  sidebarTitle: {
+    fontSize: 24,
+    fontWeight: '800',
+    letterSpacing: -0.3,
+  },
+  sidebarNav: {
+    gap: 4,
+  },
+  sidebarItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 11,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+  },
+  sidebarTile: {
+    width: 30,
+    height: 30,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sidebarLabel: {
+    flex: 1,
+    fontSize: 14.5,
+    fontWeight: '700',
+  },
+  detailScroll: {
+    flex: 1,
+  },
+  detailContent: {
+    paddingHorizontal: 28,
+    paddingVertical: 18,
+    paddingBottom: 32,
+    gap: 16,
+  },
+  detailHeading: {
+    fontSize: 22,
+    fontWeight: '800',
+    letterSpacing: -0.3,
+  },
+  previewSection: {
+    gap: 8,
+  },
+  previewTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    paddingHorizontal: 4,
+  },
+  previewGrid: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    gap: 16,
+  },
+  previewCol: {
+    flex: 1,
+    minWidth: 0,
+  },
+  previewPlotCard: {
+    borderRadius: 24,
+    padding: 16,
+    justifyContent: 'center',
+  },
+  permission: {
+    flexDirection: 'row',
+    gap: 3,
+    alignItems: 'center',
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: 18,
+  },
   permissionLabel: { fontSize: 11.5, fontWeight: '700' },
-  versions: { flexDirection: 'row', alignItems: 'center', borderRadius: 18, borderWidth: 1, paddingVertical: 13, gap: 4 },
+  versions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 18,
+    borderWidth: 1,
+    paddingVertical: 13,
+    gap: 4,
+  },
   version: { flex: 1, alignItems: 'center', gap: 2 },
   versionNumber: { fontSize: 21, fontWeight: '800', fontVariant: ['tabular-nums'] },
 });
