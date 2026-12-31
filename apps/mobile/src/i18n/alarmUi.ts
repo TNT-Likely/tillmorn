@@ -39,6 +39,9 @@ const alarmUiChinese = {
     backHome: '返回首页',
     snooze: (minutes: number) => `稍后 ${minutes} 分钟`,
     stop: '停止本次',
+    slideToStop: '滑动停止本次 →',
+    secondsUnit: '秒后响铃',
+    goLock: '我去锁屏',
   },
   timePicker: {
     hour: '小时',
@@ -92,6 +95,9 @@ const alarmUiEnglish: typeof alarmUiChinese = {
     backHome: 'Back to Home',
     snooze: (minutes) => `Snooze ${minutes} min`,
     stop: 'Stop alarm',
+    slideToStop: 'Slide to stop →',
+    secondsUnit: 'sec to ring',
+    goLock: 'Lock screen',
   },
   timePicker: {
     hour: 'Hour (24-hour)',

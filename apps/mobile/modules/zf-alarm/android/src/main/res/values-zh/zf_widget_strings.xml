@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="zf_widget_name">周而复起 · 下一次</string>
+    <string name="zf_widget_name">明早见 · 下一次</string>
     <string name="zf_widget_caption">下次计划响铃</string>
     <string name="zf_widget_empty">近期暂无计划</string>
-    <string name="zf_widget_description">显示周而复起的下一次计划响铃，点按打开应用。</string>
+    <string name="zf_widget_description">显示明早见的下一次计划响铃，点按打开应用。</string>
     <string name="zf_widget_accessibility">%1$s，%2$s，%3$s，%4$s</string>
+    <string name="zf_widget_more">还有 %1$d 次</string>
+    <string name="zf_widget_no_days">近期无上班日</string>
 </resources>

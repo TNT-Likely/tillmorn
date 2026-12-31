@@ -105,7 +105,7 @@ function parseBackup(raw: string): BackupFile {
   } catch {
     throw new Error(copy.unreadableBackup);
   }
-  if (!record(obj) || obj.app !== 'zhouerfuqi' || !Array.isArray(obj.groups)) {
+  if (!record(obj) || (obj.app !== 'zhouerfuqi' && obj.app !== 'tillmorn') || !Array.isArray(obj.groups)) {
     throw new Error(copy.invalidBackup);
   }
   if (obj.schema !== undefined && obj.schema !== 1 && obj.schema !== BACKUP_SCHEMA) {
@@ -134,7 +134,7 @@ export async function exportBackup(appVersion?: string): Promise<void> {
     throw new Error(copy.backupShareUnavailable);
   }
   const json = JSON.stringify(buildBackup(appVersion), null, 2);
-  const file = `${FileSystem.cacheDirectory}zhouerfuqi-backup-${stamp()}.json`;
+  const file = `${FileSystem.cacheDirectory}tillmorn-backup-${stamp()}.json`;
   await FileSystem.writeAsStringAsync(file, json, { encoding: FileSystem.EncodingType.UTF8 });
   await Sharing.shareAsync(file, {
     mimeType: 'application/json',

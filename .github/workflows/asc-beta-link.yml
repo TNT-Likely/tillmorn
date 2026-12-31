@@ -129,7 +129,7 @@ jobs:
               except Exception as e:
                   print('COMPLIANCE skip:', str(e)[:120])
               # 外测送审前置:Beta App 描述(本地化)+ 审核联系人
-              desc_en = ('Zhouerfuqi is a local-first shift-scheduling alarm app '
+              desc_en = ('TillMorn is a local-first shift-scheduling alarm app '
                          'for rotating shifts (big/small week, custom shift calendars). '
                          'No account, no ads, no data collection; all data stays on device. '
                          'Features: schedule rules, holiday auto-skip, backup/export.')
@@ -139,13 +139,13 @@ jobs:
                   req('PATCH', f'/v1/betaAppLocalizations/{lid}', json={
                       'data': {'type': 'betaAppLocalizations', 'id': lid,
                                'attributes': {'description': desc_en,
-                                              'privacyPolicyUrl': 'https://github.com/TNT-Likely/zhouerfuqi/blob/main/docs/privacy.md'}}})
+                                              'privacyPolicyUrl': 'https://github.com/TNT-Likely/tillmorn/blob/main/docs/privacy.md'}}})
                   print('BETA_DESC updated')
               else:
                   req('POST', '/v1/betaAppLocalizations', json={
                       'data': {'type': 'betaAppLocalizations', 'attributes': {
                           'locale': 'en-US', 'description': desc_en,
-                          'privacyPolicyUrl': 'https://github.com/TNT-Likely/zhouerfuqi/blob/main/docs/privacy.md'},
+                          'privacyPolicyUrl': 'https://github.com/TNT-Likely/tillmorn/blob/main/docs/privacy.md'},
                           'relationships': {'app': {'data': {'id': app_id, 'type': 'apps'}}}}})
                   print('BETA_DESC created')
               # 审核联系人:资源随 app 自动创建,只能 GET+PATCH,不能 CREATE
@@ -188,7 +188,7 @@ jobs:
                       req('POST', '/v1/betaAppLocalizations', json={
                           'data': {'type': 'betaAppLocalizations', 'attributes': {
                               'locale': prim, 'description': desc_en,
-                              'privacyPolicyUrl': 'https://github.com/TNT-Likely/zhouerfuqi/blob/main/docs/privacy.md'},
+                              'privacyPolicyUrl': 'https://github.com/TNT-Likely/tillmorn/blob/main/docs/privacy.md'},
                               'relationships': {'app': {'data': {'id': app_id, 'type': 'apps'}}}}})
                       print(f'BETA_DESC created for primary locale {prim}')
               # 外测必填 feedbackEmail,全部本地化补齐

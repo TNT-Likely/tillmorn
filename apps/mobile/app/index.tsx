@@ -1,21 +1,28 @@
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { addDays, diffDays, expandGroups, isoWeekday, type AlarmGroup, type Occurrence } from '@core';
-import { Avatar } from '@/components/Avatar';
+import { addDays, diffDays, expandGroups, isoWeekday, mod, type AlarmGroup, type Occurrence } from '@core';
+import { useAdaptiveLayout } from '@/components/AdaptiveLayout';
 import { AppDialog, DialogCopy } from '@/components/AppDialog';
+import { CycleRing } from '@/components/ArcRing';
+import { Avatar } from '@/components/Avatar';
+import { CalendarPanel } from '@/components/CalendarPanel';
+import { DecorativeBackdrop } from '@/components/DecorativeBackdrop';
 import { useFeedback } from '@/components/Feedback';
-import { PanelButton, PanelIconTile, PanelList, PanelRow } from '@/components/Panel';
+import { GroupListCard } from '@/components/GroupListCard';
+import { HeroCard, WelcomeHeroCard } from '@/components/HeroCard';
+import { daysInMonth, firstOfMonth } from '@/components/MonthGrid';
+import { CircleIconButton, PanelList, PanelRow } from '@/components/Panel';
+import { buildRhythmDays, RhythmPlot } from '@/components/RhythmPlot';
 import { SafeAreaScrollView } from '@/components/SafeAreaScrollView';
 import { TrialStatus } from '@/components/TrialStatus';
 import { useLocale, usesChineseHolidaysByDefault } from '@/i18n';
 import { planningMessages } from '@/i18n/planning';
 import { clockLabel } from '@/lib/clock';
-import { dateLabel, ruleDesc, weekdayNames } from '@/lib/labels';
+import { dateLabel, weekdayNames } from '@/lib/labels';
 import { templates } from '@/lib/templates';
-import { alarmId, todayISO } from '@/scheduler/materialize';
+import { todayISO } from '@/scheduler/materialize';
 import { scheduleMessage, useFutureSchedule } from '@/scheduler/future';
 import { syncAll } from '@/scheduler/sync';
 import { skipOccurrence } from '@/services/dayOverrides';
@@ -26,46 +33,110 @@ import { useTheme } from '@/theme';
 
 export default function HomeScreen() {
   const router = useRouter();
-  const newGroup = (template?: string) => router.push({ pathname: '/group/new', params: template ? { template } : {} });
-  const openCalendar = (date: string, group?: string) => router.push({ pathname: '/calendar', params: { date, group } });
   const t = useTheme();
+  const layout = useAdaptiveLayout();
   const locale = useLocale();
-  const { common, home, badges } = planningMessages[locale];
+  const { common, home, calendar: calCopy } = planningMessages[locale];
   const weekdays = weekdayNames(locale);
   const notify = useFeedback();
   const { groups, now, calendar, upcoming, state } = useFutureSchedule();
   const avatar = usePrefs((prefs) => prefs.avatarImage);
-  const [skip, setSkip] = useState<Occurrence | null>(null);
-  const [showRest, setShowRest] = useState(false);
-  const [showTemplates, setShowTemplates] = useState(false);
+
   const today = todayISO(new Date(now));
   const first = upcoming[0];
+  const [selectedDate, setSelectedDate] = useState(() => first?.date ?? today);
+  const [calMonth, setCalMonth] = useState(() => firstOfMonth(first?.date ?? today));
+  const [skip, setSkip] = useState<Occurrence | null>(null);
+  const [showTemplates, setShowTemplates] = useState(false);
+
+  const newGroup = (template?: string) =>
+    router.push({ pathname: '/group/new', params: template ? { template } : {} });
+  const openCalendar = (date: string, group?: string) => {
+    if (layout.isWorkbench) {
+      setSelectedDate(date);
+      setCalMonth(firstOfMonth(date));
+    } else {
+      router.push({ pathname: '/calendar', params: { date, group } });
+    }
+  };
+
   const names = useMemo(() => new Map(groups.map((group) => [group.id, group.name])), [groups]);
-  const dayName = (date: string) => diffDays(date, today) === 0 ? common.today
-    : diffDays(date, today) === 1 ? home.tomorrow : dateLabel(date, locale);
-  const occurrenceName = (item: Occurrence) => [names.get(item.groupId), item.shiftName, item.label].filter(Boolean).join(' · ');
+  const dayName = (date: string) =>
+    diffDays(date, today) === 0
+      ? common.today
+      : diffDays(date, today) === 1
+        ? home.tomorrow
+        : dateLabel(date, locale);
+  const occurrenceName = (item: Occurrence) =>
+    [names.get(item.groupId), item.shiftName, item.label].filter(Boolean).join(' · ');
   const status = scheduleMessage(first, now, state);
-  const statusInk = status.tone === 'success' ? t.panel.success
-    : status.tone === 'warning' ? t.panel.danger : status.tone === 'accent' ? t.panel.accent : t.panel.muted;
-  const showHolidays = usesChineseHolidaysByDefault()
-    || groups.some((group) => group.holidayMode !== 'raw' && group.rule.kind !== 'customDates');
-  const week = useMemo(() => {
-    const items = expandGroups(groups, calendar, today, 7);
-    return Array.from({ length: 7 }, (_, index) => {
-      const date = addDays(today, index);
-      return { date, count: items.filter((item) => item.date === date).length, holiday: showHolidays ? calendar.statusOf(date) : undefined };
-    });
-  }, [groups, calendar, today, showHolidays]);
+  const showHolidays =
+    usesChineseHolidaysByDefault() ||
+    groups.some((group) => group.holidayMode !== 'raw' && group.rule.kind !== 'customDates');
+
+  const rhythmDays = useMemo(
+    () =>
+      buildRhythmDays({
+        groups,
+        calendar,
+        start: today,
+        daysCount: 14,
+        showHolidays,
+        locale,
+      }),
+    [groups, calendar, today, showHolidays, locale],
+  );
+
+  const todayItems = useMemo(
+    () => expandGroups(groups, calendar, today, 1),
+    [groups, calendar, today],
+  );
+  const todaySubtitle = `${dateLabel(today, locale)} ${common.weekday(weekdays[isoWeekday(today) - 1]!)}${
+    groups.length
+      ? ` · ${todayItems[0] ? home.todayAt(clockLabel(todayItems[0], locale)) : home.todayRest}`
+      : ''
+  }`;
+
+  // Monthly summary + cycle ring for iPad portrait
+  const monthSummary = useMemo(() => {
+    const start = firstOfMonth(today);
+    const total = daysInMonth(start);
+    const items = expandGroups(groups, calendar, start, total);
+    const datesWithAlarms = new Set(items.map((item) => item.date));
+    const work = datesWithAlarms.size;
+    const cycleGroup = groups.find((g) => g.enabled && g.rule.kind === 'cycle');
+    let ringDays: boolean[];
+    let ringIdx = 0;
+    let ringLabel: string;
+    if (cycleGroup && cycleGroup.rule.kind === 'cycle' && cycleGroup.rule.days.length > 0) {
+      ringDays = cycleGroup.rule.days.map(Boolean);
+      ringIdx = mod(diffDays(today, cycleGroup.rule.anchor), cycleGroup.rule.days.length);
+      ringLabel = `${cycleGroup.rule.days.length}${home.dayUnit}`;
+    } else {
+      ringDays = Array.from({ length: 7 }, (_, i) => datesWithAlarms.has(addDays(today, i)));
+      ringIdx = 0;
+      ringLabel = `${work}${home.dayUnit}`;
+    }
+    return { work, rest: total - work, ringDays, ringIdx, ringLabel };
+  }, [groups, calendar, today, home.dayUnit]);
 
   function confirmSkip() {
     if (!skip) return;
     try {
       const undo = skipOccurrence(skip);
-      notify(home.skipped, [dayName(skip.date), clockLabel(skip, locale), names.get(skip.groupId)].filter(Boolean).join(' · '),
-        'success', 'checkmark', { label: common.undo, run: () => {
-          if (undo()) notify(home.skipUndone);
-          else notify(common.dayChanged, common.checkCalendar, 'warning');
-        } });
+      notify(
+        home.skipped,
+        [dayName(skip.date), clockLabel(skip, locale), names.get(skip.groupId)].filter(Boolean).join(' · '),
+        'success',
+        'checkmark-circle-outline',
+        {
+          label: common.undo,
+          run: () => {
+            if (undo()) notify(home.skipUndone);
+            else notify(common.dayChanged, common.checkCalendar, 'warning');
+          },
+        },
+      );
     } catch (error) {
       notify(home.skipFailed, error instanceof Error ? error.message : undefined, 'warning', 'alert-circle-outline');
     }
@@ -82,189 +153,517 @@ export default function HomeScreen() {
     }
   }
 
-  return (
-    <SafeAreaScrollView backgroundColor={t.bg} contentContainerStyle={styles.screen}>
-      <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel={home.profile} onPress={() => router.push('/settings')}
-          style={styles.profile}>
-          <Avatar image={avatar} size={35} />
-          <View style={styles.profileCopy}>
-            <Text style={[styles.appName, { color: t.text }]}>{home.appName}</Text>
-            <Text style={{ color: t.panel.muted, fontSize: 12 }}>{home.settings} <Ionicons name="chevron-forward" size={10} /></Text>
-          </View>
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={home.calendar} onPress={() => openCalendar(today)}
-          style={[styles.iconButton, { backgroundColor: t.surface2 }]}>
-          <Ionicons name="calendar-outline" size={22} color={t.text} />
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={common.newSchedule} onPress={() => setShowTemplates(true)}
-          style={[styles.iconButton, { backgroundColor: t.accentSoft }]}>
-          <Ionicons name="add" size={24} color={t.panel.accent} />
-        </Pressable>
+  const templateIcon = (key: string) => {
+    switch (key) {
+      case 'cycle':
+        return 'repeat-outline' as const;
+      case 'alternating':
+        return 'calendar-outline' as const;
+      case 'manual':
+        return 'hand-left-outline' as const;
+      default:
+        return 'list-outline' as const;
+    }
+  };
+
+  const renderTopBar = (brandSize = 24) => (
+    <View style={styles.topBar}>
+      <View style={styles.topTitles}>
+        <Text numberOfLines={1} style={[styles.topDate, { color: t.text2 }]}>
+          {todaySubtitle}
+        </Text>
+        <Text accessibilityRole="header" style={[styles.brand, { color: t.text, fontSize: brandSize }]}>
+          {home.appName}
+        </Text>
       </View>
-
-      <TrialStatus compact />
-
-      {groups.length ? (
-        <LinearGradient colors={[t.heroBg, t.surface]} style={[styles.hero, { borderColor: t.heroBorder }]}>
-          <View style={styles.nextHead}>
-            <Text accessibilityRole="header" style={[styles.caption, { color: t.panel.accent }]}>{home.nextAlarm}</Text>
-            {first ? <Text style={[styles.caption, { color: t.panel.muted }]}>{dayName(first.date)} · {common.weekday(weekdays[isoWeekday(first.date) - 1]!)}</Text> : null}
-          </View>
-          {first ? (
-            <>
-              <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.heroTime, { color: t.text }]}>{clockLabel(first, locale)}</Text>
-              <Text style={[styles.nextName, { color: t.text }]}>{occurrenceName(first)}</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel={home.alarmSettings(status.title)}
-                onPress={() => router.push('/settings')} style={styles.status}>
-                <Ionicons name={status.tone === 'success' ? 'checkmark-circle-outline' : status.tone === 'warning' ? 'alert-circle-outline' : 'alarm-outline'}
-                  size={16} color={statusInk} />
-                <Text style={[styles.caption, styles.flexCopy, { color: statusInk }]}>{status.title}</Text>
-              </Pressable>
-              <View style={styles.actions}>
-                <PanelButton label={home.viewDay} icon="calendar-outline" onPress={() => openCalendar(first.date)} grow />
-                <PanelButton label={home.skip} variant="text" onPress={() => setSkip(first)} grow />
-              </View>
-              {upcoming.length > 1 ? (
-                <View style={[styles.remaining, { borderColor: t.heroBorder }]}>
-                  <Pressable accessibilityRole="button" accessibilityState={{ expanded: showRest }}
-                    onPress={() => setShowRest((open) => !open)} style={styles.restButton}>
-                    <Text style={[styles.caption, styles.flexCopy, { color: t.text }]}>{home.moreAlarms(dayName(first.date), upcoming.length - 1)}</Text>
-                    <Ionicons name={showRest ? 'chevron-up' : 'chevron-down'} color={t.panel.accent} size={18} />
-                  </Pressable>
-                  {showRest ? upcoming.slice(1).map((item) => (
-                    <View key={alarmId(item)} style={styles.remainingRow}>
-                      <Text style={[styles.remainingClock, { color: t.text }]}>{clockLabel(item, locale)}</Text>
-                      <Text style={{ color: t.panel.muted, flex: 1 }}>{occurrenceName(item)}</Text>
-                    </View>
-                  )) : null}
-                </View>
-              ) : null}
-            </>
-          ) : (
-            <Text style={[styles.emptyTitle, { color: t.text }]}>{home.noAlarms}</Text>
-          )}
-          <View style={[styles.week, { backgroundColor: t.surface2 }]}>
-            {week.map((day) => {
-              const selected = first?.date === day.date;
-              const badge = day.count ? badges.alarms(day.count, day.holiday === false) : day.holiday === true ? badges.holiday : badges.rest;
-              const context = common.dateContext([
-                dateLabel(day.date, locale),
-                day.holiday === true ? badges.holidayLabel : day.holiday === false ? badges.makeupLabel : undefined,
-                day.count ? common.alarmCount(day.count) : badges.restLabel,
-              ]);
-              return (
-                <Pressable key={day.date} accessibilityRole="button" accessibilityLabel={context}
-                  accessibilityState={{ selected }} onPress={() => openCalendar(day.date)}
-                  style={[styles.weekDay, selected && { backgroundColor: t.accentSoft, borderColor: t.heroBorder }]}>
-                  <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.weekText, { color: t.panel.muted }]}>{day.date === today ? home.todayShort : weekdays[isoWeekday(day.date) - 1]}</Text>
-                  <Text style={[styles.dateNumber, { color: t.text }]}>{Number(day.date.slice(8))}</Text>
-                  <Text numberOfLines={1} style={[styles.weekText, { color: day.count ? t.panel.accent : t.panel.muted }]}>{badge}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </LinearGradient>
+      {avatar ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={home.profile}
+          onPress={() => router.push('/settings')}
+          style={({ pressed }) => [
+            styles.avatarBtn,
+            { borderColor: t.line, backgroundColor: t.surface, boxShadow: t.cardShadow },
+            pressed && { opacity: 0.78 },
+          ]}
+        >
+          <Avatar image={avatar} size={36} />
+        </Pressable>
       ) : (
-        <LinearGradient colors={[t.heroBg, t.surface]} style={[styles.hero, { borderColor: t.heroBorder }]}>
-          <Text accessibilityRole="header" style={[styles.emptyTitle, { color: t.text }]}>{home.firstSchedule}</Text>
-          <Text style={{ color: t.panel.muted, fontSize: 14, lineHeight: 21 }}>{home.firstScheduleDetail}</Text>
-          <PanelList inset>
-            {templates(locale).map((item, index) => <PanelRow key={item.key} title={item.title} detail={item.detail}
-              icon={item.key === 'cycle' ? 'repeat-outline' : 'calendar-outline'} divider={index !== 0}
-              onPress={() => newGroup(item.key)} />)}
-          </PanelList>
-        </LinearGradient>
+        <CircleIconButton
+          icon="settings-outline"
+          accessibilityLabel={home.profile}
+          onPress={() => router.push('/settings')}
+        />
       )}
+      <CircleIconButton
+        icon="add"
+        solid
+        accessibilityLabel={common.newSchedule}
+        onPress={() => setShowTemplates(true)}
+      />
+    </View>
+  );
 
-      {groups.length ? <Text accessibilityRole="header" style={[styles.section, { color: t.text }]}>{home.schedules(groups.length)}</Text> : null}
-      {groups.map((group) => {
-        const edit = () => router.push('/group/' + group.id);
-        const cycle = group.rule.kind === 'cycle' ? group.rule : undefined;
-        const times = cycle ? cycle.shifts.flatMap((shift) => shift.times.map((time) => ({ ...time, shift: shift.name })))
-          : group.times.map((time) => ({ ...time, shift: undefined }));
-        return (
-          <View key={group.id} style={[styles.card, { backgroundColor: t.surface, borderColor: t.line }]}>
-            <View style={styles.groupHeader}>
-              <PanelIconTile icon="alarm-outline" />
-              <Pressable accessibilityRole="button" accessibilityLabel={home.editSchedule(group.name)} onPress={edit} style={styles.groupName}>
-                <Text style={[styles.name, { color: t.text }]}>{group.name}</Text>
-                <Text style={[styles.caption, { color: t.panel.muted }]}>{ruleDesc(group, locale)}{group.enabled ? '' : ' · ' + home.paused}</Text>
-              </Pressable>
-              <Switch accessibilityLabel={home.enableSchedule(group.name)} value={group.enabled}
-                trackColor={{ true: t.panel.action, false: t.line }} onValueChange={(on) => void toggle(group, on)} />
-            </View>
-            <View style={styles.times}>
-              {times.map((time) => {
-                const next = group.id === first?.groupId && first.timeId === time.id;
-                return (
-                  <Pressable key={(time.shift ?? '') + time.id} accessibilityRole="button"
-                    accessibilityLabel={home.editAlarm(group.name, clockLabel(time, locale))}
-                    onPress={() => router.push({ pathname: '/group/[id]', params: { id: group.id, timeId: time.id } })} style={[styles.time, {
-                      backgroundColor: next ? t.accentSoft : t.surface2,
-                      borderColor: next ? t.panel.accent : 'transparent',
-                    }]}>
-                    <Text style={[styles.groupClock, { color: t.text }]}>{clockLabel(time, locale)}</Text>
-                    <Text style={[styles.caption, { color: t.panel.muted }]}>{[time.shift, time.label].filter(Boolean).join(' · ') || home.alarm}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-        );
-      })}
+  const renderEmptyBody = () => (
+    <View style={styles.stack}>
+      <WelcomeHeroCard />
+      <Text accessibilityRole="header" style={[styles.secTitle, { color: t.text2 }]}>
+        {home.pickSchedule}
+      </Text>
+      <PanelList>
+        {templates(locale).map((item, index) => (
+          <PanelRow
+            key={item.key}
+            title={item.title}
+            detail={item.detail}
+            icon={templateIcon(item.key)}
+            divider={index !== 0}
+            onPress={() => newGroup(item.key)}
+          />
+        ))}
+      </PanelList>
+      <Text style={[styles.footnote, { color: t.text3 }]}>{home.welcomeFootnote}</Text>
+    </View>
+  );
+
+  const dialogs = (
+    <>
       {showTemplates ? (
-        <AppDialog title={home.chooseTemplate} onClose={() => setShowTemplates(false)}>
-          <PanelList inset>
-            {templates(locale).map((item, index) => <PanelRow key={item.key} title={item.title} detail={item.detail}
-              icon="calendar-outline" divider={index !== 0} onPress={() => {
-                setShowTemplates(false);
-                newGroup(item.key);
-              }} />)}
+        <AppDialog title={common.newSchedule} hideFooter onClose={() => setShowTemplates(false)}>
+          <PanelList>
+            {templates(locale).map((item, index) => (
+              <PanelRow
+                key={item.key}
+                title={item.title}
+                detail={item.detail}
+                icon={templateIcon(item.key)}
+                divider={index !== 0}
+                onPress={() => {
+                  setShowTemplates(false);
+                  newGroup(item.key);
+                }}
+              />
+            ))}
           </PanelList>
         </AppDialog>
       ) : null}
       {skip ? (
-        <AppDialog title={home.skipTitle} layout="center" tone="warning" icon="alarm-outline" confirm={home.skip}
-          cancel onClose={() => setSkip(null)} onConfirm={confirmSkip}>
-          <DialogCopy centered>{dayName(skip.date)} {clockLabel(skip, locale)} · {occurrenceName(skip)}</DialogCopy>
+        <AppDialog
+          title={home.skipTitle}
+          layout="center"
+          tone="accent"
+          icon="play-skip-forward"
+          confirm={home.skip}
+          cancel
+          onClose={() => setSkip(null)}
+          onConfirm={confirmSkip}
+        >
+          <DialogCopy centered>
+            {dayName(skip.date)} {common.weekday(weekdays[isoWeekday(skip.date) - 1]!)}{' '}
+            {clockLabel(skip, locale)} · {occurrenceName(skip)}
+          </DialogCopy>
           <DialogCopy centered>{home.skipDetail}</DialogCopy>
         </AppDialog>
       ) : null}
+    </>
+  );
+
+  /* ================= 1. iPad 横屏工作台 (左 350pt 首页列 + 右整月大号月历) ================= */
+  if (layout.isTabletLandscape && groups.length > 0) {
+    return (
+      <DecorativeBackdrop>
+        <SafeAreaView edges={['top', 'right', 'bottom', 'left']} style={styles.fill}>
+          <View style={styles.ipadShell}>
+            {renderTopBar(26)}
+            <TrialStatus compact />
+            <View style={styles.ipadLandBody}>
+              <ScrollView
+                style={styles.ipadLeftScroll}
+                contentContainerStyle={styles.ipadColContent}
+                showsVerticalScrollIndicator={false}
+              >
+                <HeroCard
+                  first={first}
+                  upcoming={upcoming}
+                  groupNames={names}
+                  today={today}
+                  now={now}
+                  status={status}
+                  timeSize={78}
+                  dialSize={80}
+                  onPressCard={first ? () => openCalendar(first.date) : undefined}
+                  onPressStatus={() => router.push('/settings')}
+                  onSkip={setSkip}
+                />
+                <RhythmPlot
+                  days={rhythmDays}
+                  today={today}
+                  nextDate={first?.date}
+                  selectedDate={selectedDate}
+                  title={home.rhythmShort}
+                  onSelectDate={openCalendar}
+                />
+                <GroupListCard
+                  groups={groups}
+                  first={first}
+                  today={today}
+                  onEdit={(g) => router.push('/group/' + g.id)}
+                  onToggle={(g, on) => void toggle(g, on)}
+                />
+              </ScrollView>
+
+              <ScrollView
+                style={styles.ipadRightScroll}
+                contentContainerStyle={styles.ipadRightContent}
+                showsVerticalScrollIndicator={false}
+              >
+                <CalendarPanel
+                  selected={selectedDate}
+                  onSelectDate={setSelectedDate}
+                  month={calMonth}
+                  onChangeMonth={setCalMonth}
+                  now={now}
+                  today={today}
+                  variant="large"
+                  detailLayout="strip"
+                  inCard
+                />
+              </ScrollView>
+            </View>
+          </View>
+          {dialogs}
+        </SafeAreaView>
+      </DecorativeBackdrop>
+    );
+  }
+
+  /* ================= 2. iPad 竖屏工作台 (上排主卡+班组,下通栏大号月历) ================= */
+  if (layout.isTabletPortrait && groups.length > 0) {
+    return (
+      <SafeAreaScrollView contentContainerStyle={styles.ipadPortScreen} showsVerticalScrollIndicator={false}>
+        {renderTopBar(26)}
+        <TrialStatus compact />
+        <View style={styles.ipadPortTopRow}>
+          <View style={styles.ipadPortCol}>
+            <HeroCard
+              first={first}
+              upcoming={upcoming}
+              groupNames={names}
+              today={today}
+              now={now}
+              status={status}
+              timeSize={82}
+              dialSize={82}
+              onPressCard={first ? () => openCalendar(first.date) : undefined}
+              onPressStatus={() => router.push('/settings')}
+              onSkip={setSkip}
+            />
+          </View>
+          <View style={[styles.ipadPortCol, styles.ipadPortRightCol]}>
+            <GroupListCard
+              groups={groups}
+              first={first}
+              today={today}
+              onEdit={(g) => router.push('/group/' + g.id)}
+              onToggle={(g, on) => void toggle(g, on)}
+            />
+            <View style={[styles.monthCard, { backgroundColor: t.surface, boxShadow: t.cardShadow }]}>
+              <View style={styles.monthCardCopy}>
+                <Text style={[styles.monthCardKicker, { color: t.text2 }]}>{calCopy.thisMonth}</Text>
+                <Text style={[styles.monthCardValue, { color: t.text }]}>
+                  {calCopy.monthSummary(monthSummary.work, monthSummary.rest)}
+                </Text>
+              </View>
+              <CycleRing
+                days={monthSummary.ringDays}
+                currentIndex={monthSummary.ringIdx}
+                size={64}
+                strokeWidth={7}
+                centerLabel={monthSummary.ringLabel}
+              />
+            </View>
+          </View>
+        </View>
+
+        <CalendarPanel
+          selected={selectedDate}
+          onSelectDate={setSelectedDate}
+          month={calMonth}
+          onChangeMonth={setCalMonth}
+          now={now}
+          today={today}
+          variant="large"
+          detailLayout="strip"
+          inCard
+        />
+        {dialogs}
+      </SafeAreaScrollView>
+    );
+  }
+
+  /* ================= 3. 折叠屏展开 / 双屏设备 (左首页 + 右月历,中间安全沟槽) ================= */
+  if (layout.isDualPane && groups.length > 0) {
+    return (
+      <DecorativeBackdrop>
+        <SafeAreaView edges={['top', 'right', 'bottom', 'left']} style={styles.fill}>
+          <View style={styles.dualGrid}>
+            <ScrollView
+              style={styles.dualPane}
+              contentContainerStyle={styles.dualPaneContent}
+              showsVerticalScrollIndicator={false}
+            >
+              {renderTopBar(24)}
+              <TrialStatus compact />
+              <HeroCard
+                first={first}
+                upcoming={upcoming}
+                groupNames={names}
+                today={today}
+                now={now}
+                status={status}
+                timeSize={68}
+                dialSize={74}
+                onPressCard={first ? () => openCalendar(first.date) : undefined}
+                onPressStatus={() => router.push('/settings')}
+                onSkip={setSkip}
+              />
+              <RhythmPlot
+                days={rhythmDays}
+                today={today}
+                nextDate={first?.date}
+                selectedDate={selectedDate}
+                title={home.rhythmShort}
+                onSelectDate={openCalendar}
+              />
+              <Text accessibilityRole="header" style={[styles.secTitle, { color: t.text2 }]}>
+                {home.schedulesTitle}
+              </Text>
+              <GroupListCard
+                groups={groups}
+                first={first}
+                today={today}
+                onEdit={(g) => router.push('/group/' + g.id)}
+                onToggle={(g, on) => void toggle(g, on)}
+              />
+            </ScrollView>
+
+            <ScrollView
+              style={styles.dualPane}
+              contentContainerStyle={[styles.dualPaneContent, styles.dualRightTop]}
+              showsVerticalScrollIndicator={false}
+            >
+              <CalendarPanel
+                selected={selectedDate}
+                onSelectDate={setSelectedDate}
+                month={calMonth}
+                onChangeMonth={setCalMonth}
+                now={now}
+                today={today}
+                variant="compact"
+                detailLayout="card"
+              />
+            </ScrollView>
+          </View>
+          {dialogs}
+        </SafeAreaView>
+      </DecorativeBackdrop>
+    );
+  }
+
+  /* ================= 4. iPhone / 分屏窄窗 / 空态 ================= */
+  return (
+    <SafeAreaScrollView
+      contentMaxWidth={480}
+      centered
+      contentContainerStyle={styles.phoneScreen}
+      showsVerticalScrollIndicator={false}
+    >
+      {renderTopBar(24)}
+      <TrialStatus compact />
+      {groups.length ? (
+        <View style={styles.stack}>
+          <HeroCard
+            first={first}
+            upcoming={upcoming}
+            groupNames={names}
+            today={today}
+            now={now}
+            status={status}
+            timeSize={74}
+            dialSize={80}
+            onPressCard={first ? () => openCalendar(first.date) : undefined}
+            onPressStatus={() => router.push('/settings')}
+            onSkip={setSkip}
+          />
+          <RhythmPlot
+            days={rhythmDays}
+            today={today}
+            nextDate={first?.date}
+            title={home.rhythmShort}
+            rightText={home.calendarShort}
+            onPressHeader={() => openCalendar(first?.date ?? today)}
+            onSelectDate={openCalendar}
+          />
+          <Text accessibilityRole="header" style={[styles.secTitle, { color: t.text2 }]}>
+            {home.schedulesTitle}
+          </Text>
+          <GroupListCard
+            groups={groups}
+            first={first}
+            today={today}
+            onEdit={(g) => router.push('/group/' + g.id)}
+            onToggle={(g, on) => void toggle(g, on)}
+          />
+        </View>
+      ) : (
+        renderEmptyBody()
+      )}
+      {dialogs}
     </SafeAreaScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { paddingHorizontal: 14, paddingTop: 8, paddingBottom: 24, gap: 13 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  profile: { flex: 1, minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  profileCopy: { flex: 1, gap: 2 },
-  appName: { fontSize: 18, fontWeight: '800' },
-  iconButton: { width: 48, height: 48, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
-  hero: { padding: 14, borderWidth: 1, borderRadius: 22, gap: 7 },
-  nextHead: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 5 },
-  caption: { fontSize: 13, lineHeight: 18, fontWeight: '600' },
-  flexCopy: { flexShrink: 1 },
-  heroTime: { fontSize: 56, fontWeight: '800', fontVariant: ['tabular-nums'], letterSpacing: -2.2 },
-  nextName: { fontSize: 17, fontWeight: '800' },
-  status: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 5 },
-  actions: { flexDirection: 'row', gap: 8 },
-  remaining: { borderTopWidth: 1, marginTop: 5 },
-  restButton: { minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  remainingRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 5 },
-  remainingClock: { fontWeight: '800', fontVariant: ['tabular-nums'] },
-  week: { flexDirection: 'row', borderRadius: 15, marginTop: 5, padding: 2 },
-  weekDay: { flex: 1, minWidth: 0, minHeight: 59, paddingVertical: 5, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: 11, borderColor: 'transparent' },
-  weekText: { fontSize: 11, fontWeight: '700' },
-  dateNumber: { fontSize: 16, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  emptyTitle: { marginVertical: 6, fontSize: 23, fontWeight: '800' },
-  section: { fontSize: 16, fontWeight: '800', marginTop: 5 },
-  card: { padding: 13, borderWidth: 1, borderRadius: 19, gap: 10 },
-  groupHeader: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  groupName: { flex: 1, minHeight: 48, justifyContent: 'center' },
-  name: { fontSize: 16, fontWeight: '800' },
-  times: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
-  time: { minHeight: 56, minWidth: '45%', flexGrow: 1, justifyContent: 'center', borderWidth: 1, borderRadius: 13, padding: 8 },
-  groupClock: { fontSize: 20, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  fill: { flex: 1 },
+  phoneScreen: {
+    paddingHorizontal: 18,
+    paddingTop: 6,
+    paddingBottom: 34,
+    gap: 14,
+  },
+  stack: {
+    gap: 14,
+  },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingTop: 4,
+  },
+  topTitles: {
+    flex: 1,
+    minWidth: 0,
+  },
+  topDate: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  brand: {
+    fontWeight: '800',
+    letterSpacing: -0.3,
+    marginTop: 1,
+  },
+  avatarBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  secTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    paddingHorizontal: 4,
+    marginTop: 2,
+  },
+  footnote: {
+    fontSize: 12,
+    fontWeight: '600',
+    lineHeight: 19,
+    paddingHorizontal: 6,
+  },
+  /* iPad Landscape */
+  ipadShell: {
+    flex: 1,
+    paddingHorizontal: 24,
+    paddingTop: 8,
+    paddingBottom: 18,
+    gap: 14,
+  },
+  ipadLandBody: {
+    flex: 1,
+    flexDirection: 'row',
+    gap: 20,
+    minHeight: 0,
+  },
+  ipadLeftScroll: {
+    width: 356,
+    flexGrow: 0,
+    flexShrink: 0,
+  },
+  ipadColContent: {
+    gap: 16,
+    paddingBottom: 16,
+  },
+  ipadRightScroll: {
+    flex: 1,
+    minWidth: 0,
+  },
+  ipadRightContent: {
+    flexGrow: 1,
+    paddingBottom: 16,
+  },
+  /* iPad Portrait */
+  ipadPortScreen: {
+    paddingHorizontal: 24,
+    paddingTop: 8,
+    paddingBottom: 28,
+    gap: 18,
+  },
+  ipadPortTopRow: {
+    flexDirection: 'row',
+    gap: 18,
+    alignItems: 'stretch',
+  },
+  ipadPortCol: {
+    flex: 1,
+    minWidth: 0,
+  },
+  ipadPortRightCol: {
+    gap: 14,
+    justifyContent: 'space-between',
+  },
+  monthCard: {
+    borderRadius: 22,
+    padding: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    flexGrow: 1,
+  },
+  monthCardCopy: {
+    flex: 1,
+    minWidth: 0,
+    gap: 4,
+  },
+  monthCardKicker: {
+    fontSize: 12.5,
+    fontWeight: '700',
+  },
+  monthCardValue: {
+    fontSize: 19,
+    fontWeight: '800',
+  },
+  /* Dual-screen / Foldable */
+  dualGrid: {
+    flex: 1,
+    flexDirection: 'row',
+    gap: 28,
+    paddingHorizontal: 20,
+    paddingTop: 6,
+  },
+  dualPane: {
+    flex: 1,
+    minWidth: 0,
+  },
+  dualPaneContent: {
+    gap: 14,
+    paddingBottom: 28,
+  },
+  dualRightTop: {
+    paddingTop: 10,
+  },
 });

@@ -76,13 +76,13 @@ jobs:
         run: |
           mkdir -p dist
           for ABI in arm64-v8a armeabi-v7a x86_64; do
-            cp "apps/mobile/android/app/build/outputs/apk/release/app-${ABI}-release.apk" "dist/zhouerfuqi-${VN}-${ABI}.apk"
+            cp "apps/mobile/android/app/build/outputs/apk/release/app-${ABI}-release.apk" "dist/tillmorn-${VN}-${ABI}.apk"
           done
           cat > dist/update.json <<JSON
           {
             "versionName": "${VN}",
             "versionCode": ${VC},
-            "apk": "https://github.com/${REPO}/releases/download/${TAG}/zhouerfuqi-${VN}-arm64-v8a.apk",
+            "apk": "https://github.com/${REPO}/releases/download/${TAG}/tillmorn-${VN}-arm64-v8a.apk",
             "notes": "${TAG}"
           }
           JSON
@@ -97,12 +97,12 @@ jobs:
           prerelease: ${{ steps.ver.outputs.prerelease == 'true' }}
           make_latest: ${{ steps.ver.outputs.prerelease == 'true' && 'false' || 'true' }}
           files: |
-            dist/zhouerfuqi-${{ steps.ver.outputs.version_name }}-arm64-v8a.apk
-            dist/zhouerfuqi-${{ steps.ver.outputs.version_name }}-armeabi-v7a.apk
-            dist/zhouerfuqi-${{ steps.ver.outputs.version_name }}-x86_64.apk
+            dist/tillmorn-${{ steps.ver.outputs.version_name }}-arm64-v8a.apk
+            dist/tillmorn-${{ steps.ver.outputs.version_name }}-armeabi-v7a.apk
+            dist/tillmorn-${{ steps.ver.outputs.version_name }}-x86_64.apk
             dist/update.json
           body: |
-            周而复起 ${{ steps.ver.outputs.version_name }}
+            明早见 (TillMorn) ${{ steps.ver.outputs.version_name }}
 
             - 真机(华为/小米等)下载 **arm64-v8a** 版安装
             - ${{ steps.ver.outputs.prerelease == 'true' && '测试版通过本页 APK 手动安装。' || '已装旧版的用户可在 App 内「设置 → 检查更新」自助升级。' }}
@@ -112,8 +112,8 @@ jobs:
         env:
           TAG: v${{ steps.ver.outputs.version_name }}
         run: |
-          git config user.name "zhouerfuqi-ci"
-          git config user.email "ci@zhouerfuqi.local"
+          git config user.name "tillmorn-ci"
+          git config user.email "ci@tillmorn.local"
           # 每次尝试都从最新 main 重来(fetch+reset 硬对齐 → 写权威值 → 提交 → 推),
           # 不用 pull --rebase:同文件双方改动会产生 unmerged 死循环(真踩过)
           for i in 1 2 3 4 5; do
