@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useLayoutEffect, useRef, type ComponentRef } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocale } from '@/i18n';
 import { alarmUiCopy } from '@/i18n/alarmUi';
@@ -6,76 +7,114 @@ import { planningMessages } from '@/i18n/planning';
 import { useTheme } from '@/theme';
 
 export type DraftTime = { hour: number; minute: number; label: string };
-const HOURS = Array.from({ length: 24 }, (_, index) => index);
-const MINUTES = Array.from({ length: 12 }, (_, index) => index * 5);
+const ROW_HEIGHT = 48;
+const VISIBLE_ROWS = 5;
 const pad = (value: number) => String(value).padStart(2, '0');
 
-function TimeGrid({
+function Wheel({
   label,
   optionLabel,
-  values,
+  count,
   value,
   onChange,
 }: {
   label: string;
   optionLabel: (value: string) => string;
-  values: number[];
+  count: number;
   value: number;
   onChange: (value: number) => void;
 }) {
   const t = useTheme();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const initialOffset = useRef({ x: 0, y: value * ROW_HEIGHT }).current;
+  const scrollValue = useRef(value);
+  const userScrolling = useRef(false);
+
+  useLayoutEffect(() => {
+    // A scroll-derived selection must not reposition a wheel that is still moving.
+    if (value === scrollValue.current) return;
+    userScrolling.current = false;
+    scrollValue.current = value;
+    scroll.current?.scrollTo({ y: value * ROW_HEIGHT, animated: false });
+  }, [value]);
+
+  function choose(next: number) {
+    userScrolling.current = false;
+    scrollValue.current = next;
+    scroll.current?.scrollTo({ y: next * ROW_HEIGHT, animated: true });
+    onChange(next);
+  }
+
+  function updateFromScroll({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) {
+    if (!userScrolling.current) return;
+    const index = Math.max(0, Math.min(count - 1, Math.round(nativeEvent.contentOffset.y / ROW_HEIGHT)));
+    if (index === scrollValue.current) return;
+    scrollValue.current = index;
+    onChange(index);
+  }
+
   return (
-    <View style={styles.group}>
-      <Text accessibilityRole="header" style={[styles.fieldLabel, { color: t.text2 }]}>
-        {label}
-      </Text>
-      {Array.from({ length: values.length / 6 }, (_, row) => (
-        <View key={row} style={styles.row}>
-          {values.slice(row * 6, row * 6 + 6).map((item) => {
-            const selected = value === item;
-            return (
-              <Pressable
-                key={item}
-                accessibilityRole="button"
-                accessibilityLabel={optionLabel(pad(item))}
-                accessibilityState={{ selected }}
-                onPress={() => onChange(item)}
-                style={({ pressed }) => [
-                  styles.cell,
-                  {
-                    backgroundColor: selected ? t.primary : t.surface,
-                    boxShadow: selected ? t.accentShadow : 'none',
-                  },
-                  pressed && { opacity: 0.72 },
+    <View
+      accessible
+      accessibilityRole="adjustable"
+      accessibilityLabel={label}
+      accessibilityValue={{ min: 0, max: count - 1, now: value, text: optionLabel(pad(value)) }}
+      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+      onAccessibilityAction={({ nativeEvent }) => {
+        if (nativeEvent.actionName === 'increment') choose((value + 1) % count);
+        if (nativeEvent.actionName === 'decrement') choose((value + count - 1) % count);
+      }}
+      style={styles.wheel}
+    >
+      <ScrollView
+        ref={scroll}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        contentOffset={initialOffset}
+        contentContainerStyle={styles.wheelRows}
+        showsVerticalScrollIndicator={false}
+        nestedScrollEnabled
+        bounces={false}
+        overScrollMode="never"
+        automaticallyAdjustContentInsets={false}
+        contentInsetAdjustmentBehavior="never"
+        keyboardShouldPersistTaps="handled"
+        decelerationRate="fast"
+        snapToInterval={ROW_HEIGHT}
+        snapToAlignment="start"
+        scrollEventThrottle={16}
+        onScrollBeginDrag={() => { userScrolling.current = true; }}
+        onScroll={updateFromScroll}
+        onScrollEndDrag={updateFromScroll}
+        onMomentumScrollEnd={(event) => {
+          updateFromScroll(event);
+          userScrolling.current = false;
+        }}
+      >
+        {Array.from({ length: count }, (_, item) => {
+          const distance = Math.abs(item - value);
+          return (
+            <Pressable key={item} accessible={false} onPress={() => choose(item)} style={styles.option}>
+              <Text
+                numberOfLines={1}
+                maxFontSizeMultiplier={1.12}
+                style={[
+                  styles.optionText,
+                  distance === 0 ? [styles.selected, { color: t.text }]
+                    : [distance > 1 && styles.faded, { color: t.text3 }],
                 ]}
               >
-                <Text
-                  style={[
-                    styles.cellText,
-                    {
-                      color: selected ? '#FFFFFF' : t.text,
-                      fontWeight: selected ? '800' : '600',
-                    },
-                  ]}
-                >
-                  {pad(item)}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      ))}
+                {pad(item)}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
     </View>
   );
 }
 
-/**
- * v17 编辑响铃时间选择器:
- * - 大号 200 细体数字居中展示 + ±1 分钟快捷胶囊
- * - 小时/分钟清晰网格选择
- * - 标签输入框 + 快捷标签胶囊(第一道、第二道、底线、午休)
- */
-export function TimeGridPicker({
+export function TimeWheel({
   value,
   onChange,
 }: {
@@ -87,22 +126,40 @@ export function TimeGridPicker({
   const copy = alarmUiCopy[locale].timePicker;
   const presets = planningMessages[locale].editor.presets;
   const { hour, minute, label } = value;
+  const latest = useRef(value);
+  latest.current = value;
+
+  function update(patch: Partial<DraftTime>) {
+    latest.current = { ...latest.current, ...patch };
+    onChange(latest.current);
+  }
 
   function step(delta: number) {
-    const total = (hour * 60 + minute + delta + 1440) % 1440;
-    onChange({ ...value, hour: Math.floor(total / 60), minute: total % 60 });
+    const total = (latest.current.hour * 60 + latest.current.minute + delta + 1440) % 1440;
+    update({ hour: Math.floor(total / 60), minute: total % 60 });
   }
 
   const labelChips = [presets.first, presets.second, presets.last, presets.nap];
 
   return (
     <View style={styles.container}>
-      <View style={[styles.displayCard, { backgroundColor: t.surface, boxShadow: t.cardShadow }]}>
-        <View style={[styles.highlightBand, { backgroundColor: t.fill }]}>
-          <Text accessibilityLiveRegion="polite" style={[styles.time, { color: t.text }]}>
-            {pad(hour)}:{pad(minute)}
-          </Text>
-        </View>
+      <View style={[styles.wheels, { backgroundColor: t.surface, boxShadow: t.cardShadow }]}>
+        <View pointerEvents="none" style={[styles.highlightBand, { backgroundColor: t.fill }]} />
+        <Wheel
+          label={copy.hour}
+          optionLabel={copy.hourOption}
+          count={24}
+          value={hour}
+          onChange={(nextHour) => update({ hour: nextHour })}
+        />
+        <Text accessibilityElementsHidden importantForAccessibility="no" style={[styles.colon, { color: t.text2 }]}>:</Text>
+        <Wheel
+          label={copy.minute}
+          optionLabel={copy.minuteOption}
+          count={60}
+          value={minute}
+          onChange={(nextMinute) => update({ minute: nextMinute })}
+        />
       </View>
 
       <View style={styles.stepRow}>
@@ -126,27 +183,12 @@ export function TimeGridPicker({
         </Pressable>
       </View>
 
-      <TimeGrid
-        label={copy.hour}
-        optionLabel={copy.hourOption}
-        values={HOURS}
-        value={hour}
-        onChange={(nextHour) => onChange({ ...value, hour: nextHour })}
-      />
-      <TimeGrid
-        label={copy.minute}
-        optionLabel={copy.minuteOption}
-        values={MINUTES}
-        value={minute}
-        onChange={(nextMinute) => onChange({ ...value, minute: nextMinute })}
-      />
-
       <View style={[styles.fieldCard, { backgroundColor: t.surface, boxShadow: t.cardShadow }]}>
         <TextInput
           accessibilityLabel={copy.alarmLabel}
           value={label}
           maxLength={24}
-          onChangeText={(nextLabel) => onChange({ ...value, label: nextLabel })}
+          onChangeText={(nextLabel) => update({ label: nextLabel })}
           placeholder={copy.labelExample}
           placeholderTextColor={t.text3}
           style={[styles.input, { color: t.text }]}
@@ -162,7 +204,7 @@ export function TimeGridPicker({
               key={chip}
               accessibilityRole="button"
               accessibilityState={{ selected: active }}
-              onPress={() => onChange({ ...value, label: active ? '' : chip })}
+              onPress={() => update({ label: active ? '' : chip })}
               style={[
                 styles.chip,
                 { backgroundColor: active ? t.primary : t.fill },
@@ -177,44 +219,62 @@ export function TimeGridPicker({
   );
 }
 
+export { TimeWheel as TimeGridPicker };
+
 const styles = StyleSheet.create({
   container: { gap: 12 },
-  displayCard: {
+  wheels: {
     borderRadius: 24,
-    padding: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 18,
+    paddingVertical: 8,
   },
   highlightBand: {
+    position: 'absolute',
+    left: 12,
+    right: 12,
+    height: ROW_HEIGHT + 8,
+    top: '50%',
+    marginTop: -(ROW_HEIGHT + 8) / 2,
     borderRadius: 16,
-    paddingVertical: 10,
+  },
+  wheel: {
+    flex: 1,
+    height: ROW_HEIGHT * VISIBLE_ROWS,
+    minWidth: 0,
+  },
+  wheelRows: {
+    paddingVertical: ROW_HEIGHT * (VISIBLE_ROWS - 1) / 2,
+  },
+  option: {
+    height: ROW_HEIGHT,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  time: {
-    fontSize: 48,
-    lineHeight: 54,
-    fontWeight: '200',
-    letterSpacing: -1.5,
+  optionText: {
+    fontSize: 26,
+    fontWeight: '300',
     fontVariant: ['tabular-nums'],
+    includeFontPadding: false,
+  },
+  selected: {
+    fontSize: 42,
+    letterSpacing: -1,
+  },
+  faded: {
+    fontSize: 22,
+    opacity: 0.6,
+  },
+  colon: {
+    fontSize: 36,
+    fontWeight: '200',
+    includeFontPadding: false,
   },
   stepRow: {
     flexDirection: 'row',
     justifyContent: 'center',
     gap: 10,
-  },
-  group: { gap: 5 },
-  fieldLabel: { fontSize: 12, fontWeight: '700', paddingHorizontal: 4 },
-  row: { flexDirection: 'row', gap: 5 },
-  cell: {
-    flex: 1,
-    minWidth: 0,
-    height: 38,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cellText: {
-    fontSize: 13.5,
-    fontVariant: ['tabular-nums'],
   },
   fieldCard: {
     borderRadius: 18,

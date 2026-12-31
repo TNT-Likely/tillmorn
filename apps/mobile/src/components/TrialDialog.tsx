@@ -5,9 +5,13 @@ import { ProgressRing } from '@/components/ArcRing';
 import { useLocale } from '@/i18n';
 import { alarmUiCopy } from '@/i18n/alarmUi';
 import { commonCopy } from '@/i18n/settings';
-import { clockLabel, useClock } from '@/lib/clock';
+import { clockDateLabel, useClock } from '@/lib/clock';
+import { nextUpcomingOccurrences } from '@core';
+import { alarmId } from '@/scheduler/materialize';
 import { cancelTestRing, scheduleTestRing, useScheduleState } from '@/scheduler/sync';
+import { getHolidayCalendar } from '@/services/holidays';
 import { requestAlarmPermissions } from '@/services/permissions';
+import { useGroups } from '@/stores/groups';
 import { useTheme } from '@/theme';
 import { AppDialog, DialogCopy } from './AppDialog';
 import { useFeedback } from './Feedback';
@@ -31,16 +35,17 @@ export function TrialDialog({ onClose }: { onClose: () => void }) {
   const [previewing, setPreviewing] = useState(false);
   const [error, setError] = useState<string>();
 
-  const remaining = trial ? Math.max(0, Math.ceil((trial.epochMs - now) / 1000)) : 30;
+  const remaining = trial ? Math.max(0, Math.min(30, Math.ceil((trial.epochMs - now) / 1000))) : 30;
   const activeTrial = Boolean(trial && remaining > 0);
   const progress = activeTrial ? remaining / 30 : 1;
   const scheduledClock = trial
-    ? clockLabel({ hour: new Date(trial.epochMs).getHours(), minute: new Date(trial.epochMs).getMinutes() }, locale)
+    ? clockDateLabel(new Date(trial.epochMs), locale, true)
     : undefined;
 
   function openPreview() {
+    const next = nextUpcomingOccurrences(useGroups.getState().groups, getHolidayCalendar(), new Date())[0];
     onClose();
-    router.push({ pathname: '/ring', params: { preview: '1' } });
+    router.push({ pathname: '/ring', params: { preview: '1', ...(next ? { alarmId: alarmId(next) } : {}) } });
   }
 
   async function schedule() {
@@ -108,13 +113,26 @@ export function TrialDialog({ onClose }: { onClose: () => void }) {
         if (activeTrial) onClose();
         else void schedule();
       }}
+      afterFooter={
+        <Pressable
+          disabled={busy}
+          accessibilityRole="button"
+          onPress={() => {
+            if (Platform.OS === 'ios') setPreviewing(true);
+            else openPreview();
+          }}
+          style={({ pressed }) => [styles.previewBtn, pressed && { opacity: 0.65 }]}
+        >
+          <Text style={[styles.previewText, { color: t.deep }]}>{copy.preview}</Text>
+        </Pressable>
+      }
     >
       <View style={styles.ringWrap}>
         <ProgressRing
           progress={progress}
           size={164}
           strokeWidth={10}
-          valueText={String(remaining)}
+          valueText={String(activeTrial ? remaining : 30)}
           captionText={ringCopy.secondsUnit}
         />
         <Text style={[styles.heading, { color: t.text }]}>
@@ -123,17 +141,6 @@ export function TrialDialog({ onClose }: { onClose: () => void }) {
         <DialogCopy centered>{copy.instructions}</DialogCopy>
       </View>
 
-      <Pressable
-        disabled={busy}
-        accessibilityRole="button"
-        onPress={() => {
-          if (Platform.OS === 'ios') setPreviewing(true);
-          else openPreview();
-        }}
-        style={({ pressed }) => [styles.previewBtn, pressed && { opacity: 0.65 }]}
-      >
-        <Text style={[styles.previewText, { color: t.deep }]}>{copy.preview}</Text>
-      </Pressable>
     </AppDialog>
   );
 }

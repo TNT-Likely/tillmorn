@@ -15,3 +15,13 @@
 "widget.on" = "班";
 "widget.exampleShift" = "早班";
 "widget.exampleSecond" = "早班 · 再响一次";
+"widget.noPlan" = "暂无排班";
+"widget.weekDescription" = "查看未来 7 天的响铃节奏。";
+"widget.weekCount" = "%1$d 班 %2$d 休";
+"widget.fortnightDescription" = "在待机显示或主屏幕查看未来两周的响铃节奏。";
+"widget.workDaysName" = "本周上班天数";
+"widget.workDaysShort" = "上班日";
+"widget.workDaysDescription" = "在锁定屏幕查看未来 7 天的上班天数。";
+"widget.openDay" = "在月历打开 %@";
+"widget.dayStatus" = "%1$@ · %2$@";
+"widget.stopAlarm" = "停止闹钟";

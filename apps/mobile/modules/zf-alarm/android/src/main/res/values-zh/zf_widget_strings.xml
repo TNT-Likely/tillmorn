@@ -5,6 +5,20 @@
     <string name="zf_widget_empty">近期暂无计划</string>
     <string name="zf_widget_description">显示明早见的下一次计划响铃，点按打开应用。</string>
     <string name="zf_widget_accessibility">%1$s，%2$s，%3$s，%4$s</string>
-    <string name="zf_widget_more">还有 %1$d 次</string>
+    <string name="zf_widget_today">今天</string>
+    <string name="zf_widget_tomorrow">明天</string>
+    <string name="zf_widget_countdown_format" formatted="false">%s 后响铃</string>
+    <string name="zf_widget_capsule_countdown_format">%1$s · %2$s 后</string>
     <string name="zf_widget_no_days">近期无上班日</string>
+    <string name="zf_widget_rhythm_name">明早见 · 本周节奏</string>
+    <string name="zf_widget_rhythm_description">查看未来七天的响铃节奏。</string>
+    <string name="zf_widget_rhythm_caption">本周节奏</string>
+    <string name="zf_widget_rhythm_count">%1$d 班 %2$d 休</string>
+    <string name="zf_widget_rhythm_accessibility">%1$s，%2$s</string>
+    <string name="zf_widget_wide_name">明早见 · 响铃与节奏</string>
+    <string name="zf_widget_wide_description">查看下次响铃和七天节奏，点按跳过可进入确认。</string>
+    <string name="zf_widget_next_7_days">未来七天</string>
+    <string name="zf_widget_skip">跳过</string>
+    <string name="zf_widget_capsule_name">明早见 · 响铃胶囊</string>
+    <string name="zf_widget_capsule_description">在一行内查看下次响铃。</string>
 </resources>

@@ -17,7 +17,7 @@
     <receiver
       android:name="expo.modules.zfalarm.ZfAlarmFireReceiver"
       android:exported="false" />
-    <!-- Headless JS:app 被杀后仍可执行 syncAll -->
+    <!-- Home-screen widget entries; keep the original receiver for placed widgets. -->
     <receiver android:name="expo.modules.zfalarm.ZfPlanWidget"
       android:exported="false" android:label="@string/zf_widget_name">
       <intent-filter>
@@ -25,6 +25,28 @@
       </intent-filter>
       <meta-data android:name="android.appwidget.provider" android:resource="@xml/zf_widget_info" />
     </receiver>
+    <receiver android:name="expo.modules.zfalarm.ZfRhythmWidget"
+      android:exported="false" android:label="@string/zf_widget_rhythm_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/zf_widget_rhythm_info" />
+    </receiver>
+    <receiver android:name="expo.modules.zfalarm.ZfWideWidget"
+      android:exported="false" android:label="@string/zf_widget_wide_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/zf_widget_wide_info" />
+    </receiver>
+    <receiver android:name="expo.modules.zfalarm.ZfCapsuleWidget"
+      android:exported="false" android:label="@string/zf_widget_capsule_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/zf_widget_capsule_info" />
+    </receiver>
+    <!-- Headless JS:app 被杀后仍可执行 syncAll -->
     <service
       android:name="expo.modules.zfalarm.ZfResyncService"
       android:exported="false" />

@@ -4,10 +4,15 @@ import { getCalendars } from 'expo-localization';
 import { formattingLocale, getLocale } from '../i18n';
 
 export function clockLabel({ hour, minute }: { hour: number; minute: number }, locale = getLocale()): string {
+  return clockDateLabel(new Date(2000, 0, 1, hour, minute), locale);
+}
+
+export function clockDateLabel(date: Date, locale = getLocale(), includeSeconds = false): string {
   const uses24Hours = getCalendars()[0]?.uses24hourClock ?? (locale === 'zh-CN');
   return new Intl.DateTimeFormat(formattingLocale(locale), {
     hour: uses24Hours ? '2-digit' : 'numeric', minute: '2-digit', hourCycle: uses24Hours ? 'h23' : 'h12',
-  }).format(new Date(2000, 0, 1, hour, minute));
+    ...(includeSeconds ? { second: '2-digit' as const } : {}),
+  }).format(date);
 }
 
 export function useClock(periodMs: number | null = 15_000): number {

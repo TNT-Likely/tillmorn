@@ -59,11 +59,30 @@ export const aboutCopy = {
   en: aboutEnglish,
 } satisfies Record<AppLocale, typeof aboutChinese>;
 
+const huaweiPopupChinese = {
+  title: '后台弹窗（华为）',
+  manualCheck: '需手动确认',
+  summary: '请手动确认华为锁屏响铃设置',
+  detail: '打开应用信息，检查后台弹窗、锁屏通知和横幅通知。',
+  instructions: '打开明早见的应用信息，在「其他权限」允许「后台弹窗」，在「通知管理」开启「锁屏通知」和「横幅通知」，然后熄屏试响。',
+};
+
+export const huaweiPopupCopy = {
+  'zh-CN': huaweiPopupChinese,
+  en: {
+    title: 'Background pop-ups (Huawei)',
+    manualCheck: 'Check manually',
+    summary: 'Check Huawei’s lock screen alarm settings manually',
+    detail: 'Open App info to check background pop-ups, lock screen notifications and banners.',
+    instructions: 'Open TillMorn’s App info. Under Other permissions, allow Background pop-ups (后台弹窗). Under Notifications, turn on Lock screen notifications and Banners, then test with the screen off.',
+  },
+} satisfies Record<AppLocale, typeof huaweiPopupChinese>;
+
 const guideChinese = {
   title: '保活向导',
   lockScreenCheck: '锁屏响铃检查',
-  lockScreenCheckDetail: '不同机型的锁屏设置可能不同。可用试响检查实际表现。',
-  readinessSummary: (ready: number, missing: number) => missing === 0 ? `${ready} 项已全部就绪` : `${ready} 项已就绪，\n还差 ${missing} 项`,
+  lockScreenCheckDetail: '解锁时系统通常显示横幅。请锁屏并熄屏等待试响，检查是否自动弹出全屏并响铃。',
+  readinessSummary: (ready: number, missing: number) => missing === 0 ? `${ready} 项系统检查已就绪` : `${ready} 项已就绪，\n还差 ${missing} 项`,
   startTest: '开始试响',
   goEnable: '去开启',
   allowAlarmNotifications: '允许发出闹钟响铃通知',
@@ -98,8 +117,8 @@ const guideChinese = {
 const guideEnglish: typeof guideChinese = {
   title: 'Alarm setup guide',
   lockScreenCheck: 'Check lock screen alarms',
-  lockScreenCheckDetail: 'Lock screen settings vary by device. Run a test to check how alarms ring.',
-  readinessSummary: (ready, missing) => missing === 0 ? `All ${ready} checks ready` : `${ready} ready,\n${missing} left to enable`,
+  lockScreenCheckDetail: 'You’ll usually see a banner when unlocked. Turn off the screen during the test to check that the alarm rings and opens full screen.',
+  readinessSummary: (ready, missing) => missing === 0 ? `${ready} system checks ready` : `${ready} ready,\n${missing} left to enable`,
   startTest: 'Start test',
   goEnable: 'Enable',
   allowAlarmNotifications: 'Allow alarm notifications',

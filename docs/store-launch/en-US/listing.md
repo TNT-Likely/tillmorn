@@ -56,6 +56,6 @@ Rotating shifts make it easy to forget which alarm to turn on. With TillMorn, yo
 
 Local-first by design: your schedules stay on your device—no account, no ads, and no tracking.
 
-### Release notes (0.5.0)
+### Release notes (0.5.1)
 
-Welcome to TillMorn 0.5.0: redesigned Home and Calendar with a new 14-day rhythm preview, 6 curated theme accents in warm light and dark modes, upgraded Home Screen and Lock Screen widgets, and adaptive layouts for phones, tablets, split-screen, and foldables.
+TillMorn 0.5.1 brings a new sunrise icon. Set the hour and minute with separate wheels and review the next five alarm days before saving. Updated widgets show your next alarm and shift rhythm, and the calendar adapts to narrow tablet windows and foldables. The lock screen test now shows the scheduled time down to the second.

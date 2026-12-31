@@ -12,6 +12,7 @@ const SOURCE_REPO = 'NateScarlet/holiday-cn';
 
 let cached: HolidayData[] = [];
 let cacheLoaded = false;
+let cacheLoad: Promise<void> | undefined;
 let lastRefresh: { at: string; ok: boolean; years: number[] } | null = null;
 let calendar: HolidayCalendar | null = null;
 
@@ -110,11 +111,18 @@ export function getHolidayCalendar(): HolidayCalendar {
   return calendar;
 }
 
+export function loadHolidayCache(): Promise<void> {
+  cacheLoad ??= loadCached().then((data) => {
+    cached = data;
+    cacheLoaded = true;
+    invalidate();
+  });
+  return cacheLoad;
+}
+
 /** App 启动时调用:加载缓存 + 静默尝试拉新年份 */
 export async function initHolidays(): Promise<void> {
-  cached = await loadCached();
-  cacheLoaded = true;
-  invalidate();
+  await loadHolidayCache();
   await refreshHolidays();
 }
 

@@ -1,7 +1,5 @@
 import { useState } from 'react';
-import { Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Image, Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Constants from 'expo-constants';
 import { AppDialog, DialogCopy } from '@/components/AppDialog';
 import { PanelRow, PanelSection } from '@/components/Panel';
@@ -40,15 +38,11 @@ export default function AboutScreen() {
       <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
           <View style={[styles.iconOuter, { boxShadow: t.accentShadow }]}>
-            <LinearGradient
-              colors={[t.heroStart, t.heroMid, t.heroEnd]}
-              locations={[0, 0.42, 1]}
-              start={{ x: 0.14, y: 0 }}
-              end={{ x: 0.86, y: 1 }}
+            <Image
+              accessible={false}
+              source={require('../assets/icon.png')}
               style={styles.iconTile}
-            >
-              <Ionicons name="notifications-outline" size={40} color="#FFFFFF" />
-            </LinearGradient>
+            />
           </View>
           <Text style={[styles.name, { color: t.text }]}>{appName}</Text>
           <Text style={[styles.version, { color: t.text2 }]}>{versionSubtitle}</Text>
@@ -147,14 +141,12 @@ const styles = StyleSheet.create({
   iconOuter: {
     width: 88,
     height: 88,
-    borderRadius: 26,
+    borderRadius: 20,
   },
   iconTile: {
     width: 88,
     height: 88,
-    borderRadius: 26,
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderRadius: 20,
   },
   name: {
     marginTop: 6,

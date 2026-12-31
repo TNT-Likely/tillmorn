@@ -16,6 +16,9 @@ export type WidgetPlanItem = {
   time: string;
   title: string;
   shiftName?: string;
+  isoDate?: string;
+  groupId?: string;
+  timeId?: string;
 };
 
 export type WidgetPlanDay = {
@@ -122,28 +125,30 @@ export function publishWidgetPlan(groups: AlarmGroup[]): void {
     const start = localDateISO(now);
     const expanded = expandGroups(groups, getHolidayCalendar(), start, 14);
     const upcoming = expanded.filter((item) => occurrenceEpoch(item) > now.getTime());
-    const items = upcoming.map((item) => ({
+    const items = upcoming.slice(0, 64).map((item) => ({
       epochMs: occurrenceEpoch(item),
       date: dateLabel(item.date, locale),
       time: clockLabel(item, locale),
       title: [names.get(item.groupId), item.shiftName, item.label].filter(Boolean).join(' · '),
-      ...(item.shiftName ? { shiftName: item.shiftName } : {}),
       isoDate: item.date,
+      ...(item.shiftName ? { shiftName: item.shiftName } : {}),
+      ...(Platform.OS === 'android'
+        ? { groupId: item.groupId, timeId: item.timeId }
+        : {}),
     }));
-    const nextDate = items[0]?.isoDate ?? null;
 
     const payload: WidgetPlanPayload = {
       version: 2,
       generatedAtMs: now.getTime(),
       accent: currentAccent(),
-      items: items.slice(0, 64).map(({ isoDate: _isoDate, ...item }) => item),
+      items,
       days: buildDaySummary(
         start,
-        upcoming.map((item) => ({
+        expanded.map((item) => ({
           ...item,
           title: [names.get(item.groupId), item.shiftName, item.label].filter(Boolean).join(' · '),
         })),
-        nextDate,
+        upcoming[0]?.date ?? null,
         locale,
       ),
     };

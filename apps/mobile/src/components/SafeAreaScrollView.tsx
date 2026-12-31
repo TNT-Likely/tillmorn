@@ -1,4 +1,5 @@
-import { ScrollView, StyleSheet, useWindowDimensions, type ScrollViewProps, type ViewStyle } from 'react-native';
+import type { ReactNode } from 'react';
+import { ScrollView, StyleSheet, type ScrollViewProps, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { DecorativeBackdrop } from './DecorativeBackdrop';
 
@@ -7,6 +8,7 @@ export function SafeAreaScrollView({
   contentMaxWidth,
   centered = false,
   decorative = true,
+  footer,
   style,
   contentContainerStyle,
   ...props
@@ -15,16 +17,15 @@ export function SafeAreaScrollView({
   contentMaxWidth?: number;
   centered?: boolean;
   decorative?: boolean;
+  footer?: ReactNode;
 }) {
-  const { width } = useWindowDimensions();
-  const isWide = width >= 600;
-  const adaptiveContent: ViewStyle | undefined = contentMaxWidth && isWide
+  const adaptiveContent: ViewStyle | undefined = contentMaxWidth
     ? { ...styles.contentColumn, maxWidth: contentMaxWidth, alignSelf: centered ? 'center' : 'stretch' }
     : undefined;
 
   return (
     <DecorativeBackdrop enabled={decorative} style={backgroundColor ? { backgroundColor } : undefined}>
-      <SafeAreaView edges={['top', 'right', 'bottom', 'left']} style={styles.fill}>
+      <SafeAreaView edges={footer ? ['top', 'right', 'left'] : ['top', 'right', 'bottom', 'left']} style={styles.fill}>
         <ScrollView
           {...props}
           style={[styles.fill, style]}
@@ -32,6 +33,7 @@ export function SafeAreaScrollView({
           automaticallyAdjustContentInsets={false}
           contentInsetAdjustmentBehavior="never"
         />
+        {footer ? <SafeAreaView edges={['bottom']} style={adaptiveContent}>{footer}</SafeAreaView> : null}
       </SafeAreaView>
     </DecorativeBackdrop>
   );

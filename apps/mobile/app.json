@@ -2,7 +2,7 @@
   "expo": {
     "name": "TillMorn",
     "slug": "zhouerfuqi",
-    "version": "0.5.0",
+    "version": "0.5.1",
     "scheme": "zhouerfuqi",
     "icon": "./assets/icon.png",
     "orientation": "default",
@@ -21,6 +21,7 @@
       "infoPlist": {
         "CFBundleAllowMixedLocalizations": true,
         "NSAlarmKitUsageDescription": "TillMorn uses system alarms to ring at the times in your shift schedule.",
+        "NSSupportsLiveActivities": true,
         "NSPhotoLibraryUsageDescription": "Choose a photo to use as your avatar on the TillMorn home screen.",
         "ITSAppUsesNonExemptEncryption": false
       }

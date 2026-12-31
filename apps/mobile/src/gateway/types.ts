@@ -28,6 +28,7 @@ export interface AlarmGateway {
   pruneOrphanedAlarms?(): Promise<void>;
   schedule(alarms: MaterializedAlarm[]): Promise<Record<string, AlarmDelivery>>;
   cancel(ids: string[]): Promise<void>;
+  discardObsoleteAlarms?(ids: string[]): Promise<void>;
   requestPermissions(): Promise<AlarmPermissionStatus>;
   status(): Promise<AlarmPermissionStatus>;
 }

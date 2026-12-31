@@ -22,6 +22,7 @@ interface ZfAlarmIosNative {
   pruneOrphanedAlarms?(): Promise<void>;
   scheduleAlarm(id: string, epochMs: number, title: string, body: string): Promise<ZfAlarmBackend>;
   cancelAlarm(id: string): Promise<boolean>;
+  discardObsoleteAlarm?(id: string): Promise<boolean>;
   consumeLastNotificationTap(): ZfNotificationTap | null;
   addListener(eventName: 'zfNotificationTap', listener: (tap: ZfNotificationTap) => void): { remove: () => void };
 }
@@ -73,6 +74,11 @@ export function cancelAlarm(id: string): Promise<boolean> {
   const n = native();
   if (!n) return Promise.resolve(false);
   return n.cancelAlarm(id);
+}
+
+export function discardObsoleteAlarm(id: string): Promise<boolean> {
+  const n = native();
+  return n ? n.discardObsoleteAlarm?.(id) ?? n.cancelAlarm(id) : Promise.resolve(false);
 }
 
 /**

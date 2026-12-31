@@ -4,6 +4,9 @@ import { nativeGateway } from '../gateway/nativeGateway';
 import { gateway } from '../gateway';
 
 export const supportsNotificationPermissionPrompt = Platform.OS === 'android' && Number(Platform.Version) >= 33;
+export const supportsFullScreenPermissionCheck = Platform.OS === 'android' && Number(Platform.Version) >= 34;
+export const needsHuaweiPopupCheck = Platform.OS === 'android' &&
+  [Platform.constants.Brand, Platform.constants.Manufacturer].some((name) => name?.toLowerCase() === 'huawei');
 
 export async function checkNotificationPermission(): Promise<boolean | null> {
   if (Platform.OS !== 'android') return null;

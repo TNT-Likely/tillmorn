@@ -1,5 +1,5 @@
 <h1 align="center">
-  <img src="apps/mobile/assets/icon.png" alt="" width="40" height="40" align="middle" />
+  <img src="design/logo.svg" alt="" width="40" height="40" align="middle" />
   TillMorn
 </h1>
 
@@ -40,12 +40,14 @@ Version 0.5.0 introduces the redesigned single-accent interface (6 curated theme
 ## How it works
 
 1. Choose weekdays, alternating Saturdays, a repeating rotation (such as 2 on, 2 off or early/late/off), or individual dates on the calendar. Assign each shift its own alarm times.
-2. Check your next alarm and 14-day shift rhythm on the Home screen or widget. On iPad and unfolded iPhone Duo, view Home and the monthly calendar side by side—skip an alarm or adjust a single day without altering the rest of your cycle.
+2. Check your next alarm and 14-day shift rhythm on the Home screen. On iPad and unfolded iPhone Duo, view Home and the monthly calendar side by side—skip an alarm or adjust a single day without altering the rest of your cycle.
 3. Open **Settings → Test alarm** to verify lock-screen ringing on your device.
 
 On iOS 26 and later, TillMorn uses AlarmKit when alarm permission is granted; earlier versions use local notifications. On Android, exact alarms and full-screen lock-screen ringing depend on the device and its permission settings.
 
 You can export any month as an `.ics` calendar file, or back up and restore your schedules via JSON.
+
+Android offers four Home Screen widgets for your next alarm, weekly rhythm, the two together with a skip action, and a slim next-alarm capsule.
 
 ## Development
 

@@ -5,6 +5,20 @@
     <string name="zf_widget_empty">No upcoming alarms</string>
     <string name="zf_widget_description">See your next TillMorn alarm. Tap to open the app.</string>
     <string name="zf_widget_accessibility">%1$s, %2$s, %3$s, %4$s</string>
-    <string name="zf_widget_more">+%1$d more</string>
+    <string name="zf_widget_today">Today</string>
+    <string name="zf_widget_tomorrow">Tomorrow</string>
+    <string name="zf_widget_countdown_format" formatted="false">In %s</string>
+    <string name="zf_widget_capsule_countdown_format">%1$s · in %2$s</string>
     <string name="zf_widget_no_days">No upcoming shifts</string>
+    <string name="zf_widget_rhythm_name">TillMorn · Weekly Rhythm</string>
+    <string name="zf_widget_rhythm_description">View the alarm rhythm for the next seven days.</string>
+    <string name="zf_widget_rhythm_caption">Weekly rhythm</string>
+    <string name="zf_widget_rhythm_count">%1$d on · %2$d off</string>
+    <string name="zf_widget_rhythm_accessibility">%1$s, %2$s</string>
+    <string name="zf_widget_wide_name">TillMorn · Alarm &amp; Rhythm</string>
+    <string name="zf_widget_wide_description">See the next alarm and seven-day rhythm, or open the confirmation to skip an alarm.</string>
+    <string name="zf_widget_next_7_days">Next 7 days</string>
+    <string name="zf_widget_skip">Skip</string>
+    <string name="zf_widget_capsule_name">TillMorn · Alarm Capsule</string>
+    <string name="zf_widget_capsule_description">See the next alarm in a single row.</string>
 </resources>

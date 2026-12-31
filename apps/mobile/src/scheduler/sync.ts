@@ -78,7 +78,10 @@ async function syncSchedule(groups: ReturnType<typeof useGroups.getState>['group
   )));
   const toCancel = Object.keys(current).filter((id) => !ids.has(id) && !(id in keep));
   await gateway.pruneOrphanedAlarms?.();
-  if (toCancel.length) await gateway.cancel(toCancel);
+  if (toCancel.length) {
+    if (gateway.discardObsoleteAlarms) await gateway.discardObsoleteAlarms(toCancel);
+    else await gateway.cancel(toCancel);
+  }
 
   // 先记录将尝试的标识。部分注册成功或进程中途退出时，下次仍能清理相应响铃。
   const entries: Record<string, RegistryEntry> = { ...keep };

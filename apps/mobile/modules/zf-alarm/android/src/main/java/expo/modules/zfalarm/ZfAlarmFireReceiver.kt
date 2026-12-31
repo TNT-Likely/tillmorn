@@ -1,6 +1,5 @@
 package expo.modules.zfalarm
 
-import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -8,7 +7,10 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.media.AudioAttributes
+import android.media.AudioManager
 import android.media.RingtoneManager
+import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 
@@ -39,6 +41,7 @@ class ZfAlarmFireReceiver : BroadcastReceiver() {
       context,
       0,
       Intent(context, AlarmActivity::class.java).apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         data = ZfAlarmSchedule.identity("ring", id)
         putExtra(AlarmActivity.EXTRA_ID, id)
         putExtra(AlarmActivity.EXTRA_EPOCH, epochMs)
@@ -64,6 +67,12 @@ class ZfAlarmFireReceiver : BroadcastReceiver() {
       .setAutoCancel(true)
       .setOngoing(true)
       .setColor(Color.parseColor(accent))
+      .apply {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+          setSound(defaultAlarmSound(), AudioManager.STREAM_ALARM)
+          setVibrate(alarmVibrationPattern)
+        }
+      }
       .build()
 
     val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -75,22 +84,34 @@ class ZfAlarmFireReceiver : BroadcastReceiver() {
 
   companion object {
     const val CHANNEL_ID = "zf_ring_v2"
+    private val alarmVibrationPattern = longArrayOf(0, 400, 300, 400, 300)
+
+    private fun defaultAlarmSound(): Uri? =
+      RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+        ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
 
     fun ensureChannel(context: Context) {
       if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
       val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-      val channel = NotificationChannel(
+      val name = context.getString(R.string.zf_alarm_channel)
+      // Keep the sound, importance and vibration already configured for existing installs.
+      val channel = nm.getNotificationChannel(CHANNEL_ID) ?: NotificationChannel(
         CHANNEL_ID,
-        context.getString(R.string.zf_alarm_channel),
+        name,
         NotificationManager.IMPORTANCE_HIGH,
       ).apply {
-        description = context.getString(R.string.zf_alarm_channel_description)
         enableVibration(true)
-        vibrationPattern = longArrayOf(0, 400, 300, 400, 300)
-        val sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-          ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-        setSound(sound, Notification.AUDIO_ATTRIBUTES_DEFAULT)
+        vibrationPattern = alarmVibrationPattern
+        setSound(
+          defaultAlarmSound(),
+          AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ALARM)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build(),
+        )
       }
+      channel.name = name
+      channel.description = context.getString(R.string.zf_alarm_channel_description)
       nm.createNotificationChannel(channel)
     }
   }

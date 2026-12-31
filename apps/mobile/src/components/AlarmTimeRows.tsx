@@ -9,7 +9,7 @@ import { useTheme } from '@/theme';
 /**
  * v17 响铃时间分组卡片列表:
  * - 单张白卡 + 细分割线
- * - 左侧柔和标签块(班次字或铃铛图标) + 20pt 细体时间 + 标签说明 + 右侧移除
+ * - 左侧柔和标签块 + 细体时间 + 标签说明
  * - 底部一体式「+ 添加响铃」行
  */
 export function AlarmTimeRows({
@@ -23,7 +23,7 @@ export function AlarmTimeRows({
   tag?: string;
   onEdit: (time: AlarmTime) => void;
   onAdd: () => void;
-  onRemove: (id: string) => void;
+  onRemove?: (id: string) => void;
 }) {
   const t = useTheme();
   const locale = useLocale();
@@ -62,15 +62,18 @@ export function AlarmTimeRows({
                   </Text>
                 ) : null}
               </View>
+                {!onRemove ? <Ionicons name="chevron-forward" size={16} color={t.text3} /> : null}
             </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={editor.removeTimeLabel(label)}
-              onPress={() => onRemove(time.id)}
-              style={({ pressed }) => [styles.remove, pressed && { opacity: 0.65 }]}
-            >
-              <Ionicons name="close" size={17} color={t.text3} />
-            </Pressable>
+            {onRemove ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={editor.removeTimeLabel(label)}
+                onPress={() => onRemove(time.id)}
+                style={({ pressed }) => [styles.remove, pressed && { opacity: 0.65 }]}
+              >
+                <Ionicons name="close" size={17} color={t.text3} />
+              </Pressable>
+            ) : null}
           </View>
         );
       })}

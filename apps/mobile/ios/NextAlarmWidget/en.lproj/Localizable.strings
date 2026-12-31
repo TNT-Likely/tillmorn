@@ -15,3 +15,13 @@
 "widget.on" = "On";
 "widget.exampleShift" = "Early";
 "widget.exampleSecond" = "Early shift · Again";
+"widget.noPlan" = "No shift plan yet";
+"widget.weekDescription" = "See when your alarms ring over the next seven days.";
+"widget.weekCount" = "%1$d on · %2$d off";
+"widget.fortnightDescription" = "See two weeks of shift alarms at a glance in StandBy or on your Home Screen.";
+"widget.workDaysName" = "Work days this week";
+"widget.workDaysShort" = "Work days";
+"widget.workDaysDescription" = "See your work days over the next seven days on the Lock Screen.";
+"widget.openDay" = "Open %@ in calendar";
+"widget.dayStatus" = "%1$@ · %2$@";
+"widget.stopAlarm" = "Stop alarm";

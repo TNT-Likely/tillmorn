@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
@@ -11,6 +11,7 @@ import {
   localDateISO,
   mod,
   nextUpcomingOccurrences,
+  occurrenceEpoch,
   type AlarmGroup,
   type AlarmTime,
   type Occurrence,
@@ -26,10 +27,10 @@ import { DateDialog, daysInMonth, firstOfMonth, MonthGrid, type DayBadge } from 
 import { CircleIconButton, PanelButton, PanelList, PanelRow } from '@/components/Panel';
 import { buildRhythmDays, RhythmPlot } from '@/components/RhythmPlot';
 import { SafeAreaScrollView } from '@/components/SafeAreaScrollView';
-import { TimeGridPicker, type DraftTime } from '@/components/TimeWheel';
+import { TimeWheel, type DraftTime } from '@/components/TimeWheel';
 import { useLocale, usesChineseHolidaysByDefault } from '@/i18n';
 import { planningMessages } from '@/i18n/planning';
-import { clockLabel } from '@/lib/clock';
+import { clockLabel, useClock } from '@/lib/clock';
 import { dateLabel, ruleDesc, weekdayNames } from '@/lib/labels';
 import { cycleRule, makeId, templateGroup } from '@/lib/templates';
 import { syncAll, useScheduleState } from '@/scheduler/sync';
@@ -131,7 +132,8 @@ export default function GroupEditScreen() {
   const saving = useRef(false);
 
   const calendar = getHolidayCalendar();
-  const today = localDateISO();
+  const now = useClock();
+  const today = localDateISO(new Date(now));
   const [previewMonth, setPreviewMonth] = useState(() => firstOfMonth(today));
   const [previewSelected, setPreviewSelected] = useState<string | null>(null);
 
@@ -144,7 +146,10 @@ export default function GroupEditScreen() {
     () => expandGroup(previewGroup, calendar, today, 14),
     [previewGroup, calendar, today],
   );
-  const first = nextUpcomingOccurrences([previewGroup], calendar, new Date())[0];
+  const first = useMemo(
+    () => nextUpcomingOccurrences([previewGroup], calendar, new Date(now))[0],
+    [previewGroup, calendar, now],
+  );
   const showHolidays =
     usesChineseHolidaysByDefault() ||
     (draft.holidayMode !== 'raw' && rule.kind !== 'customDates');
@@ -200,8 +205,8 @@ export default function GroupEditScreen() {
   // 5-day upcoming list for review/enable confirmation sheets
   const reviewStart = first?.date ?? today;
   const reviewOccurrences = useMemo(
-    () => expandGroup(previewGroup, calendar, reviewStart, 5),
-    [previewGroup, calendar, reviewStart],
+    () => expandGroup(previewGroup, calendar, reviewStart, 5).filter((item) => occurrenceEpoch(item) > now),
+    [previewGroup, calendar, reviewStart, now],
   );
   const reviewDays = useMemo(
     () =>
@@ -220,24 +225,30 @@ export default function GroupEditScreen() {
     [reviewStart, reviewOccurrences, locale, common, weekdays, draft.name, editor.alarmTimes, editor.rest],
   );
 
-  const ruleChanged =
+  const changedRule =
     JSON.stringify(rule) !== JSON.stringify(original.current.rule) ||
     draft.holidayMode !== original.current.holidayMode;
+  const previousTimes = original.current.times;
+  const changedFixedTimes = !cycle && (
+    draft.times.length !== previousTimes.length ||
+    draft.times.some((time) => !previousTimes.some(
+      (previous) => time.id === previous.id && time.hour === previous.hour && time.minute === previous.minute,
+    ))
+  );
+  const changedSchedule = changedRule || changedFixedTimes;
+  const needsReview = isNew || changedSchedule;
   const editedDates = useMemo(() => {
-    if (!ruleChanged) return [];
+    if (!changedSchedule) return [];
     const before = expandGroup({ ...original.current, enabled: true }, calendar, today, 14);
+    const futureTimesOn = (items: Occurrence[], date: string) =>
+      items
+        .filter((item) => item.date === date && occurrenceEpoch(item) > now)
+        .map((item) => item.hour * 60 + item.minute)
+        .join(',');
     return Array.from({ length: 14 }, (_, index) => addDays(today, index)).filter(
-      (date) =>
-        before
-          .filter((item) => item.date === date)
-          .map((item) => item.hour * 60 + item.minute)
-          .join(',') !==
-        preview
-          .filter((item) => item.date === date)
-          .map((item) => item.hour * 60 + item.minute)
-          .join(','),
+      (date) => futureTimesOn(before, date) !== futureTimesOn(preview, date),
     );
-  }, [ruleChanged, calendar, today, preview]);
+  }, [changedSchedule, calendar, today, preview, now]);
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(original.current);
   const patch = (next: Partial<AlarmGroup>) => {
@@ -279,11 +290,27 @@ export default function GroupEditScreen() {
     }
   }
 
+  const pendingTimes = cycle?.shifts.find((item) => item.id === pending?.shiftId)?.times ?? draft.times;
+
+  function closeTimeEditor() {
+    setPending(null);
+    setTimeError('');
+  }
+
+  function removeTime() {
+    if (!pending || pending.creating) return;
+    const remaining = pendingTimes.filter((time) => time.id !== pending.id);
+    if (!remaining.length) {
+      setTimeError(editor.keepAlarm);
+      return;
+    }
+    updateTimes(remaining, pending.shiftId);
+    closeTimeEditor();
+  }
+
   function confirmTime() {
     if (!pending) return;
-    const list = (
-      cycle?.shifts.find((item) => item.id === pending.shiftId)?.times ?? draft.times
-    ).filter((time) => time.id !== pending.id);
+    const list = pendingTimes.filter((time) => time.id !== pending.id);
     if (list.some((time) => time.hour === pending.hour && time.minute === pending.minute)) {
       setTimeError(editor.duplicateTime);
       return;
@@ -295,8 +322,7 @@ export default function GroupEditScreen() {
       ),
       pending.shiftId,
     );
-    setPending(null);
-    setTimeError('');
+    closeTimeEditor();
   }
 
   function validate() {
@@ -320,12 +346,16 @@ export default function GroupEditScreen() {
 
   async function save(confirmed = false) {
     if (saving.current) return;
+    if (!isNew && !dirty) {
+      router.back();
+      return;
+    }
     const problem = validate();
     if (problem) {
       setError(problem);
       return;
     }
-    if (!confirmed && (isNew || ruleChanged)) {
+    if (!confirmed && needsReview) {
       setDialog(isNew ? 'enable' : 'changes');
       return;
     }
@@ -342,7 +372,7 @@ export default function GroupEditScreen() {
         const firstEntry = Object.entries(next.entries)
           .filter(([key]) => key.startsWith(draft.id + ':'))
           .some(([, item]) => item.delivery === 'system' || item.delivery === 'notification');
-        notify(editor.saved, firstEntry ? editor.synced : editor.checkStatus);
+        notify(editor.saved, draft.enabled ? (firstEntry ? editor.synced : editor.checkStatus) : editor.pausedSaveHint);
       } catch {
         notify(editor.saved, editor.savedSyncFailed, 'warning', 'alert-circle-outline');
       }
@@ -436,7 +466,7 @@ export default function GroupEditScreen() {
       : editor.editSchedule;
 
   const phoneNavActionLabel =
-    isNew || ruleChanged ? (locale === 'zh-CN' ? '核对' : editor.review) : editor.save;
+    needsReview ? (locale === 'zh-CN' ? '核对' : editor.review) : editor.save;
 
   const anchorDateDisplay = (anchor: string) =>
     `${dateLabel(anchor, locale)} ${common.weekday(weekdays[isoWeekday(anchor) - 1]!)}`;
@@ -983,13 +1013,6 @@ export default function GroupEditScreen() {
           tag={shift ? shift.name.trim().slice(0, 1) || undefined : undefined}
           onAdd={() => setPending(newTime(shift?.id))}
           onEdit={(time) => setPending({ ...time, label: time.label ?? '', shiftId: shift?.id })}
-          onRemove={(removeId) => {
-            if (times.length <= 1) {
-              setError(editor.keepAlarm);
-              return;
-            }
-            updateTimes(times.filter((item) => item.id !== removeId));
-          }}
         />
       </View>
 
@@ -1126,7 +1149,7 @@ export default function GroupEditScreen() {
   const reviewDialogBody = (isChanges: boolean) => (
     <>
       <DialogSummary
-        topLeft={editor.firstRingShort}
+        topLeft={draft.enabled ? editor.firstRingShort : editor.pausedFirstRing}
         topRight={first ? anchorDateDisplay(first.date) : ''}
         value={first ? clockLabel(first, locale) : '—'}
         detail={
@@ -1158,7 +1181,9 @@ export default function GroupEditScreen() {
       {isChanges ? (
         <>
           <DialogCopy>
-            {editor.changes(editedDates.length)} {editor.saveHint}
+            {draft.enabled
+              ? `${editor.changes(editedDates.length)} ${editor.saveHint}`
+              : `${editor.pausedSaveHint} ${editor.pausedChanges(editedDates.length)}`}
           </DialogCopy>
           {editedDates.length ? (
             <DialogCopy>
@@ -1177,13 +1202,24 @@ export default function GroupEditScreen() {
     </>
   );
 
-  return (
+  const content = (
     <SafeAreaScrollView
       contentMaxWidth={wide ? 1160 : 540}
       centered
       contentContainerStyle={[styles.screen, wide && styles.screenWide]}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
+      footer={!wide ? (
+        <View style={[styles.phoneFooter, { backgroundColor: t.bg }]}>
+          {errorBanner}
+          <PanelButton
+            label={needsReview ? editor.reviewAndSave : editor.save}
+            variant="primary"
+            disabled={busy}
+            onPress={() => void save()}
+          />
+        </View>
+      ) : undefined}
     >
       {/* Top Navbar */}
       <View style={styles.navbar}>
@@ -1210,7 +1246,7 @@ export default function GroupEditScreen() {
         ) : (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={isNew || ruleChanged ? editor.review : editor.save}
+            accessibilityLabel={needsReview ? editor.review : editor.save}
             accessibilityState={{ disabled: busy }}
             disabled={busy}
             onPress={() => void save()}
@@ -1226,7 +1262,7 @@ export default function GroupEditScreen() {
         )}
       </View>
 
-      {errorBanner}
+      {wide ? errorBanner : null}
 
       {wide ? (
         <View style={styles.wideColumns}>
@@ -1247,16 +1283,7 @@ export default function GroupEditScreen() {
                 : editor.noUpcoming
             }
           />
-          {errorBanner}
-          <View style={styles.phoneActions}>
-            {deleteButton}
-            <PanelButton
-              label={editor.reviewAndSave}
-              variant="primary"
-              disabled={busy}
-              onPress={() => void save()}
-            />
-          </View>
+          {deleteButton}
         </View>
       )}
 
@@ -1264,18 +1291,21 @@ export default function GroupEditScreen() {
       {pending ? (
         <AppDialog
           title={pending.creating ? editor.addAlarm : editor.editAlarm}
-          cancel
+          cancel={pending.creating}
+          secondaryAction={!pending.creating ? {
+            label: editor.removeTime,
+            variant: 'danger',
+            icon: 'trash-outline',
+            onPress: removeTime,
+          } : undefined}
           confirm={editor.saveTime}
           onConfirm={confirmTime}
-          onClose={() => {
-            setPending(null);
-            setTimeError('');
-          }}
+          onClose={closeTimeEditor}
         >
-          <TimeGridPicker
+          <TimeWheel
             value={pending}
             onChange={(value) => {
-              setPending({ ...pending, ...value });
+              setPending((current) => current && { ...current, ...value });
               setTimeError('');
             }}
           />
@@ -1376,7 +1406,7 @@ export default function GroupEditScreen() {
       {dialog === 'changes' ? (
         <AppDialog
           title={editor.reviewChanges}
-          confirm={editor.saveRule}
+          confirm={editor.saveChanges}
           cancel
           cancelLabel={editor.backToEdit}
           busy={busy}
@@ -1420,6 +1450,15 @@ export default function GroupEditScreen() {
         </AppDialog>
       ) : null}
     </SafeAreaScrollView>
+  );
+  return (
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      enabled={!wide && Platform.OS === 'ios'}
+      style={styles.fill}
+    >
+      {content}
+    </KeyboardAvoidingView>
   );
 }
 
@@ -1465,10 +1504,11 @@ function ManualDates({
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
   screen: {
     paddingHorizontal: 18,
     paddingTop: 8,
-    paddingBottom: 36,
+    paddingBottom: 12,
     gap: 14,
   },
   screenWide: {
@@ -1831,9 +1871,11 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
-  phoneActions: {
-    gap: 10,
-    marginTop: 4,
+  phoneFooter: {
+    gap: 8,
+    paddingHorizontal: 18,
+    paddingTop: 8,
+    paddingBottom: 12,
   },
   errorBanner: {
     flexDirection: 'row',

@@ -1,6 +1,7 @@
 import {
   scheduleAlarm,
   cancelAlarm,
+  discardObsoleteAlarm,
   requestPermissions,
   status,
   pruneOrphanedAlarms,
@@ -39,6 +40,12 @@ export const alarmKitGateway: AlarmGateway = {
   async cancel(ids: string[]) {
     for (const id of ids) {
       await cancelAlarm(id);
+    }
+  },
+
+  async discardObsoleteAlarms(ids: string[]) {
+    for (const id of ids) {
+      await discardObsoleteAlarm(id);
     }
   },
 

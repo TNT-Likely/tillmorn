@@ -36,7 +36,7 @@ export function Sheet({
 
   return (
     <DecorativeBackdrop>
-      <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={styles.host}>
+      <SafeAreaView edges={isSheet ? ['bottom', 'left', 'right'] : ['top', 'bottom', 'left', 'right']} style={styles.host}>
         {isSheet ? <View style={[styles.handle, { backgroundColor: t.text3 }]} /> : null}
         {title !== undefined ? (
           <View style={styles.head}>

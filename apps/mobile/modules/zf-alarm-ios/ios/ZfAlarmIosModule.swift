@@ -56,6 +56,15 @@ public class ZfAlarmIosModule: Module {
     Name("ZfAlarmIos")
     Events("zfNotificationTap")
 
+    Function("hasWindowGeometryView") { () -> Bool in
+      #if compiler(>=6.4)
+      if #available(iOS 27.1, *) { return true }
+      #endif
+      return false
+    }
+
+    View(ZfWindowGeometryView.self) { Events("onGeometryChange") }
+
     Function("updateWidgetPlan") { (json: String) in
       guard let defaults = UserDefaults(suiteName: "group.com.tntlikely.zhouerfuqi") else { return }
       let language = Bundle.main.preferredLocalizations.first ?? "en"
@@ -63,7 +72,7 @@ public class ZfAlarmIosModule: Module {
             defaults.string(forKey: "zf.next.alarms.language") != language else { return }
       defaults.set(json, forKey: "zf.next.alarms.v1")
       defaults.set(language, forKey: "zf.next.alarms.language")
-      WidgetCenter.shared.reloadTimelines(ofKind: "ZhouerfuqiNextAlarm")
+      WidgetCenter.shared.reloadAllTimelines()
     }
 
     OnCreate {
@@ -122,6 +131,10 @@ public class ZfAlarmIosModule: Module {
 
     AsyncFunction("cancelAlarm") { (id: String) throws -> Bool in
       try scheduler.cancel(id: id)
+    }
+
+    AsyncFunction("discardObsoleteAlarm") { (id: String) throws -> Bool in
+      try scheduler.cancel(id: id, preservingDeliveredAlarm: true)
     }
   }
 }
