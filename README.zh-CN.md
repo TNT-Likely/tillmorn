@@ -83,4 +83,4 @@ GitHub Actions 提供三条发布流程：Release APK 发布签名 APK 和更新
 
 如果明早见帮你把班表和闹钟安排得明明白白，欢迎通过同一作者的捐赠入口支持开发：[蜜蜂记账 BeeCount 捐赠页](https://github.com/TNT-Likely/BeeCount#-捐赠支持)
 
-[问题反馈](https://github.com/TNT-Likely/tillmorn/issues) · [隐私说明](docs/privacy.md) · [MIT 许可证](LICENSE)
+[问题反馈](https://github.com/TNT-Likely/tillmorn/issues) · [隐私说明](docs/privacy.md) · [AGPL-3.0 许可证](LICENSE)

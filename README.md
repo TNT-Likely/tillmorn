@@ -56,4 +56,4 @@ pnpm test
 pnpm --dir apps/mobile start
 ```
 
-[Report an issue](https://github.com/TNT-Likely/tillmorn/issues) · [Privacy policy](docs/privacy.md) · [Support the developer](https://github.com/TNT-Likely/BeeCount#-捐赠支持) · [MIT license](LICENSE)
+[Report an issue](https://github.com/TNT-Likely/tillmorn/issues) · [Privacy policy](docs/privacy.md) · [Support the developer](https://github.com/TNT-Likely/BeeCount#-捐赠支持) · [AGPL-3.0 license](LICENSE)

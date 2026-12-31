@@ -5,7 +5,7 @@ Pod::Spec.new do |s|
   s.description    = s.summary
   s.author         = 'TNT-Likely'
   s.homepage       = 'https://github.com/TNT-Likely/tillmorn'
-  s.license        = { :type => 'MIT' }
+  s.license        = { :type => 'AGPL-3.0' }
   s.platforms      = { :ios => '16.4' }
   s.source         = { :path => __dir__ }
   s.source_files   = 'ios/**/*.{swift,h,m,mm}'

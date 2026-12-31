@@ -1,6 +1,7 @@
 {
   "name": "mobile",
   "private": true,
+  "license": "AGPL-3.0-only",
   "main": "./index.js",
   "scripts": {
     "start": "expo start --dev-client",

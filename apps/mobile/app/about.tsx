@@ -82,7 +82,7 @@ export default function AboutScreen() {
           <PanelRow
             icon="code-slash-outline"
             title={copy.sourceCode}
-            detail="GitHub · MIT"
+            detail="GitHub · AGPL-3.0"
             onPress={open(REPO)}
             external
             divider
@@ -110,7 +110,7 @@ export default function AboutScreen() {
           <PanelRow title={copy.alarms} detail={copy.alarmsDetail} divider />
         </PanelSection>
 
-        <Text style={[styles.footer, { color: t.text3 }]}>MIT License © 2026 {appName}</Text>
+        <Text style={[styles.footer, { color: t.text3 }]}>AGPL-3.0 License © 2026 {appName}</Text>
       </ScrollView>
 
       {linkFailed ? (
