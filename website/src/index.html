@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>明早见 TillMorn · 排班闹钟</title>
   <meta name="description" content="明早见是开源排班闹钟。按大小周、轮班或自定义班表自动设闹钟，休息日安静，排班数据保存在本机。">
-  <meta name="theme-color" content="#f5f7fc">
+  <meta name="theme-color" content="#f3f2f0">
   <meta property="og:type" content="website">
   <meta property="og:title" content="明早见 TillMorn · 排班闹钟">
   <meta property="og:description" content="班表会变，闹钟跟着走。适合大小周、轮班和调休的开源闹钟。">
@@ -35,17 +35,56 @@
     <section class="hero shell" aria-labelledby="headline">
       <div class="hero-copy">
         <p class="platforms">iPhone · iPad · Android</p>
-        <h1 id="headline">班表会变，<br><span>闹钟跟着走。</span></h1>
-        <p class="hero-lede">为大小周、轮班和调休设计的排班闹钟。设好班表，明早几点响一眼就知道，休息日就安静。</p>
+        <h1 id="headline">设好班表，<br><span>闹钟按班次响。</span></h1>
+        <p class="hero-lede">大小周、早晚轮班或自定义班表，设好一次就能按班次响铃。明早几点响，一眼就知道。</p>
         <div class="actions">
           <a class="button primary" href="#download">下载明早见 <span aria-hidden="true">↓</span></a>
           <a class="button secondary" href="/design/v17/">打开设计稿 <span aria-hidden="true">↗</span></a>
         </div>
         <p class="privacy-line">开源 · 排班数据保存在本机 · 无需注册</p>
       </div>
-      <div class="hero-art">
-        <img class="phone-shot" src="/assets/phone-zh.webp" alt="明早见手机首页，显示下次响铃时间、未来两周排班和班组" width="640" height="1354" fetchpriority="high" decoding="async">
-      </div>
+      <figure class="schedule-preview">
+        <figcaption>
+          <span>排班示例</span>
+          <a href="/assets/phone-zh.webp">查看手机界面 <span aria-hidden="true">↗</span></a>
+        </figcaption>
+        <div class="alarm">
+          <div class="alarm-orbit" aria-hidden="true"></div>
+          <div class="alarm-label"><span>下次响铃</span><span>明天 · 周四</span></div>
+          <div class="alarm-reading">
+            <div>
+              <time datetime="06:40" class="alarm-time">06:40</time>
+              <p class="alarm-shift">早班 <span>· 起床</span></p>
+            </div>
+            <div class="alarm-dial" role="img" aria-label="8 小时 10 分钟后">
+              <span aria-hidden="true">8 小时</span>
+              <small aria-hidden="true">10 分后</small>
+            </div>
+          </div>
+        </div>
+        <div class="rhythm">
+          <strong>未来两周</strong>
+          <div class="rhythm-graph" role="img" aria-label="1 月 6 日至 19 日。早班 06:40，晚班 17:00，休息日不响铃。1 月 7 日是下一次早班。">
+            <div class="rhythm-guides" aria-hidden="true"><i></i><i></i><i></i></div>
+            <ol class="rhythm-days" aria-hidden="true">
+              <li class="rest today"><i></i><span>休</span><b>6</b></li>
+              <li class="early next"><i></i><span>早</span><b>7</b></li>
+              <li class="early"><i></i><span>早</span><b>8</b></li>
+              <li class="late"><i></i><span>晚</span><b>9</b></li>
+              <li class="late"><i></i><span>晚</span><b>10</b></li>
+              <li class="rest"><i></i><span>休</span><b>11</b></li>
+              <li class="rest"><i></i><span>休</span><b>12</b></li>
+              <li class="early"><i></i><span>早</span><b>13</b></li>
+              <li class="early"><i></i><span>早</span><b>14</b></li>
+              <li class="late"><i></i><span>晚</span><b>15</b></li>
+              <li class="late"><i></i><span>晚</span><b>16</b></li>
+              <li class="rest"><i></i><span>休</span><b>17</b></li>
+              <li class="rest"><i></i><span>休</span><b>18</b></li>
+              <li class="early"><i></i><span>早</span><b>19</b></li>
+            </ol>
+          </div>
+        </div>
+      </figure>
     </section>
     <section class="content-section shell" id="features" aria-labelledby="features-title">
       <h2 id="features-title">从班表到响铃</h2>

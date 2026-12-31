@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TillMorn · Shift Alarm</title>
   <meta name="description" content="TillMorn is an open-source alarm for rotating shifts, alternating weeks, and custom schedules. Your schedule stays on your device.">
-  <meta name="theme-color" content="#f5f7fc">
+  <meta name="theme-color" content="#f3f2f0">
   <meta property="og:type" content="website">
   <meta property="og:title" content="TillMorn · Shift Alarm">
   <meta property="og:description" content="An alarm that follows your shifts and stays quiet on your days off.">
@@ -35,17 +35,56 @@
     <section class="hero shell" aria-labelledby="headline">
       <div class="hero-copy">
         <p class="platforms">iPhone · iPad · Android</p>
-        <h1 id="headline">Your shifts change.<br><span>So does your alarm.</span></h1>
-        <p class="hero-lede">Set a rotation, alternate weekends, or pick specific dates. TillMorn follows your schedule and stays quiet on your days off.</p>
+        <h1 id="headline">Set your shifts.<br><span>Wake on schedule.</span></h1>
+        <p class="hero-lede">Build a rotation, alternate weekends, or pick your own dates. TillMorn shows your next alarm and stays quiet on days off.</p>
         <div class="actions">
           <a class="button primary" href="#download">Get TillMorn <span aria-hidden="true">↓</span></a>
           <a class="button secondary" href="/design/v17/">View design <span aria-hidden="true">↗</span></a>
         </div>
         <p class="privacy-line">Open source · On-device schedules · No account</p>
       </div>
-      <div class="hero-art">
-        <img class="phone-shot" src="/assets/phone-en.webp" alt="TillMorn on a phone, showing the next alarm, the next two weeks, and shift schedules" width="640" height="1333" fetchpriority="high" decoding="async">
-      </div>
+      <figure class="schedule-preview">
+        <figcaption>
+          <span>Example schedule</span>
+          <a href="/assets/phone-en.webp">View phone screenshot <span aria-hidden="true">↗</span></a>
+        </figcaption>
+        <div class="alarm">
+          <div class="alarm-orbit" aria-hidden="true"></div>
+          <div class="alarm-label"><span>Next alarm</span><span>Tomorrow · Thu</span></div>
+          <div class="alarm-reading">
+            <div>
+              <time datetime="06:40" class="alarm-time">06:40</time>
+              <p class="alarm-shift">Early shift <span>· Wake up</span></p>
+            </div>
+            <div class="alarm-dial" role="img" aria-label="In 8 hours and 10 minutes">
+              <span aria-hidden="true">8h 10m</span>
+              <small aria-hidden="true">to go</small>
+            </div>
+          </div>
+        </div>
+        <div class="rhythm">
+          <strong>Next two weeks</strong>
+          <div class="rhythm-graph" role="img" aria-label="January 6 to 19. Early shifts ring at 06:40, late shifts at 17:00, days off stay quiet. January 7 is the next early shift.">
+            <div class="rhythm-guides" aria-hidden="true"><i></i><i></i><i></i></div>
+            <ol class="rhythm-days" aria-hidden="true">
+              <li class="rest today"><i></i><span>Off</span><b>6</b></li>
+              <li class="early next"><i></i><span>AM</span><b>7</b></li>
+              <li class="early"><i></i><span>AM</span><b>8</b></li>
+              <li class="late"><i></i><span>PM</span><b>9</b></li>
+              <li class="late"><i></i><span>PM</span><b>10</b></li>
+              <li class="rest"><i></i><span>Off</span><b>11</b></li>
+              <li class="rest"><i></i><span>Off</span><b>12</b></li>
+              <li class="early"><i></i><span>AM</span><b>13</b></li>
+              <li class="early"><i></i><span>AM</span><b>14</b></li>
+              <li class="late"><i></i><span>PM</span><b>15</b></li>
+              <li class="late"><i></i><span>PM</span><b>16</b></li>
+              <li class="rest"><i></i><span>Off</span><b>17</b></li>
+              <li class="rest"><i></i><span>Off</span><b>18</b></li>
+              <li class="early"><i></i><span>AM</span><b>19</b></li>
+            </ol>
+          </div>
+        </div>
+      </figure>
     </section>
     <section class="content-section shell" id="features" aria-labelledby="features-title">
       <h2 id="features-title">From shifts to alarms</h2>
