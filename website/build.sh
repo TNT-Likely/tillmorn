@@ -30,7 +30,7 @@ cp -- "$site_dir/src/en/index.html" "$publish/en/index.html"
 cp -- "$repo_dir/design/v17-complete.html" "$publish/design/v17/index.html"
 printf '%s\n' "$marker" > "$publish/.assetsignore"
 
-cwebp -quiet -q 88 -resize 128 128 "$repo_dir/apps/mobile/assets/icon.png" -o "$asset_dir/icon.webp"
+cp -- "$repo_dir/design/logo.svg" "$asset_dir/icon.svg"
 
 build_screenshots() {
   local locale="$1" language="$2" phone_top="$3" phone_height="$4"
