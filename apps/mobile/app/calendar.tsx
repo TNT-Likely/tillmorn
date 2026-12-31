@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { localDateISO } from '@core';
@@ -16,16 +16,24 @@ export default function CalendarScreen() {
   const params = useLocalSearchParams<{ date?: string; group?: string }>();
   const now = useClock();
   const today = localDateISO(new Date(now));
-  const initialDate =
+  const requestedDate =
     typeof params.date === 'string' &&
     /^\d{4}-\d{2}-\d{2}$/.test(params.date) &&
     Number.isFinite(Date.parse(params.date))
       ? params.date
-      : today;
+      : undefined;
+  const initialDate = requestedDate ?? today;
 
   const [selected, setSelected] = useState(initialDate);
   const [month, setMonth] = useState(firstOfMonth(initialDate));
   const [manualDraft, setManualDraft] = useState(false);
+
+  useEffect(() => {
+    if (requestedDate) {
+      setSelected(requestedDate);
+      setMonth(firstOfMonth(requestedDate));
+    }
+  }, [requestedDate]);
 
   // 节假日缓存更新后触发重绘
   useScheduleState((state) => state.syncedAt);

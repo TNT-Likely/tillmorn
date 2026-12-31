@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useMemo, useState } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
-import { addDays, diffDays, expandGroups, isoWeekday, mod, type AlarmGroup, type Occurrence } from '@core';
+import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
+import { addDays, diffDays, expandGroups, isoWeekday, mod, nextUpcomingOccurrences, occurrenceEpoch, type AlarmGroup, type Occurrence } from '@core';
 import { useAdaptiveLayout } from '@/components/AdaptiveLayout';
 import { AppDialog, DialogCopy } from '@/components/AppDialog';
 import { CycleRing } from '@/components/ArcRing';
@@ -26,13 +26,32 @@ import { todayISO } from '@/scheduler/materialize';
 import { scheduleMessage, useFutureSchedule } from '@/scheduler/future';
 import { syncAll } from '@/scheduler/sync';
 import { skipOccurrence } from '@/services/dayOverrides';
+import { getHolidayCalendar, loadHolidayCache } from '@/services/holidays';
 import { requestAlarmPermissions } from '@/services/permissions';
 import { useGroups } from '@/stores/groups';
 import { usePrefs } from '@/stores/prefs';
 import { useTheme } from '@/theme';
 
+type WidgetSkipParams = {
+  widgetSkip?: string | string[];
+  widgetGroup?: string | string[];
+  widgetAction?: string | string[];
+};
+
+function currentNextAlarm(): Occurrence | undefined {
+  return nextUpcomingOccurrences(useGroups.getState().groups, getHolidayCalendar(), new Date())[0];
+}
+
+function matchesWidgetAlarm(
+  item: Occurrence | undefined, groupId: unknown, timeId: unknown, epochMs: number,
+): item is Occurrence {
+  return !!item && item.groupId === groupId && item.timeId === timeId && occurrenceEpoch(item) === epochMs;
+}
+
 export default function HomeScreen() {
   const router = useRouter();
+  const navigation = useNavigation();
+  const { widgetSkip, widgetGroup, widgetAction } = useLocalSearchParams<WidgetSkipParams>();
   const t = useTheme();
   const layout = useAdaptiveLayout();
   const locale = useLocale();
@@ -46,9 +65,33 @@ export default function HomeScreen() {
   const first = upcoming[0];
   const [selectedDate, setSelectedDate] = useState(() => first?.date ?? today);
   const [calMonth, setCalMonth] = useState(() => firstOfMonth(first?.date ?? today));
-  const [skip, setSkip] = useState<Occurrence | null>(null);
+  const [skipTarget, setSkipTarget] = useState<{ item: Occurrence; fromWidget: boolean } | null>(null);
+  const skip = skipTarget?.item;
   const [showTemplates, setShowTemplates] = useState(false);
 
+  useFocusEffect(useCallback(() => {
+    if (Platform.OS !== 'android' || widgetSkip === undefined) return;
+    let active = true;
+    void loadHolidayCache().then(() => {
+      if (!active || !navigation.isFocused()) return;
+      router.setParams({
+        widgetSkip: undefined, widgetGroup: undefined, widgetAction: undefined,
+      });
+
+      const epochMs = typeof widgetSkip === 'string' && /^\d+$/.test(widgetSkip) ? Number(widgetSkip) : NaN;
+      const item = currentNextAlarm();
+      if (matchesWidgetAlarm(item, widgetGroup, widgetAction, epochMs)) {
+        setShowTemplates(false);
+        setSkipTarget({ item, fromWidget: true });
+      } else {
+        setSkipTarget(null);
+        notify(home.skipFailed, common.checkCalendar, 'warning', 'alert-circle-outline');
+      }
+    });
+    return () => { active = false; };
+  }, [widgetSkip, widgetGroup, widgetAction, navigation, router, notify, home.skipFailed, common.checkCalendar]));
+
+  const requestSkip = (item: Occurrence) => setSkipTarget({ item, fromWidget: false });
   const newGroup = (template?: string) =>
     router.push({ pathname: '/group/new', params: template ? { template } : {} });
   const openCalendar = (date: string, group?: string) => {
@@ -121,12 +164,18 @@ export default function HomeScreen() {
   }, [groups, calendar, today, home.dayUnit]);
 
   function confirmSkip() {
-    if (!skip) return;
+    if (!skipTarget) return;
+    const { item, fromWidget } = skipTarget;
+    setSkipTarget(null);
+    if (fromWidget && !matchesWidgetAlarm(currentNextAlarm(), item.groupId, item.timeId, occurrenceEpoch(item))) {
+      notify(home.skipFailed, common.checkCalendar, 'warning', 'alert-circle-outline');
+      return;
+    }
     try {
-      const undo = skipOccurrence(skip);
+      const undo = skipOccurrence(item);
       notify(
         home.skipped,
-        [dayName(skip.date), clockLabel(skip, locale), names.get(skip.groupId)].filter(Boolean).join(' · '),
+        [dayName(item.date), clockLabel(item, locale), names.get(item.groupId)].filter(Boolean).join(' · '),
         'success',
         'checkmark-circle-outline',
         {
@@ -140,7 +189,6 @@ export default function HomeScreen() {
     } catch (error) {
       notify(home.skipFailed, error instanceof Error ? error.message : undefined, 'warning', 'alert-circle-outline');
     }
-    setSkip(null);
   }
 
   async function toggle(group: AlarmGroup, enabled: boolean) {
@@ -256,7 +304,7 @@ export default function HomeScreen() {
           icon="play-skip-forward"
           confirm={home.skip}
           cancel
-          onClose={() => setSkip(null)}
+          onClose={() => setSkipTarget(null)}
           onConfirm={confirmSkip}
         >
           <DialogCopy centered>
@@ -294,7 +342,7 @@ export default function HomeScreen() {
                   dialSize={80}
                   onPressCard={first ? () => openCalendar(first.date) : undefined}
                   onPressStatus={() => router.push('/settings')}
-                  onSkip={setSkip}
+                  onSkip={requestSkip}
                 />
                 <RhythmPlot
                   days={rhythmDays}
@@ -357,7 +405,7 @@ export default function HomeScreen() {
               dialSize={82}
               onPressCard={first ? () => openCalendar(first.date) : undefined}
               onPressStatus={() => router.push('/settings')}
-              onSkip={setSkip}
+              onSkip={requestSkip}
             />
           </View>
           <View style={[styles.ipadPortCol, styles.ipadPortRightCol]}>
@@ -426,7 +474,7 @@ export default function HomeScreen() {
                 dialSize={74}
                 onPressCard={first ? () => openCalendar(first.date) : undefined}
                 onPressStatus={() => router.push('/settings')}
-                onSkip={setSkip}
+                onSkip={requestSkip}
               />
               <RhythmPlot
                 days={rhythmDays}
@@ -494,7 +542,7 @@ export default function HomeScreen() {
             dialSize={80}
             onPressCard={first ? () => openCalendar(first.date) : undefined}
             onPressStatus={() => router.push('/settings')}
-            onSkip={setSkip}
+            onSkip={requestSkip}
           />
           <RhythmPlot
             days={rhythmDays}
