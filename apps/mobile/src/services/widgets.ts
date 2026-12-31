@@ -130,9 +130,10 @@ export function publishWidgetPlan(groups: AlarmGroup[]): void {
       date: dateLabel(item.date, locale),
       time: clockLabel(item, locale),
       title: [names.get(item.groupId), item.shiftName, item.label].filter(Boolean).join(' · '),
+      isoDate: item.date,
       ...(item.shiftName ? { shiftName: item.shiftName } : {}),
       ...(Platform.OS === 'android'
-        ? { isoDate: item.date, groupId: item.groupId, timeId: item.timeId }
+        ? { groupId: item.groupId, timeId: item.timeId }
         : {}),
     }));
 

@@ -57,6 +57,8 @@
 	<true/>
 	<key>NSAlarmKitUsageDescription</key>
 	<string>TillMorn uses system alarms to ring at the times in your shift schedule.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Choose a photo to use as your avatar on the TillMorn home screen.</string>
 	<key>NSAppTransportSecurity</key>

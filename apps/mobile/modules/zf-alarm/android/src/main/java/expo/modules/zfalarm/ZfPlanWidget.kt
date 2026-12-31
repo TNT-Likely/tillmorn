@@ -10,11 +10,13 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.View
 import android.widget.RemoteViews
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -46,7 +48,7 @@ open class ZfPlanWidget : AppWidgetProvider() {
     private data class WidgetPlan(
       val items: JSONArray,
       val days: JSONArray,
-      val accent: String,
+      val accent: String?,
     )
 
     fun updatePlan(context: Context, json: String) {
@@ -71,7 +73,7 @@ open class ZfPlanWidget : AppWidgetProvider() {
       plan: WidgetPlan,
     ) {
       for (id in ids) {
-        manager.updateAppWidget(id, views(context, layout, plan, manager.getAppWidgetOptions(id)))
+        manager.updateAppWidget(id, views(context, layout, plan))
       }
     }
 
@@ -82,14 +84,40 @@ open class ZfPlanWidget : AppWidgetProvider() {
         return WidgetPlan(
           items = objectPayload.optJSONArray("items") ?: JSONArray(),
           days = objectPayload.optJSONArray("days") ?: JSONArray(),
-          accent = objectPayload.optString("accent", "#1677FF"),
+          accent = objectPayload.optString("accent").takeIf { it.isNotBlank() },
         )
       }
       return WidgetPlan(
         items = runCatching { JSONArray(raw) }.getOrElse { JSONArray() },
         days = JSONArray(),
-        accent = "#1677FF",
+        accent = null,
       )
+    }
+
+    fun savedAccent(context: Context): Int? = parseAccent(readPlan(context).accent)
+
+    /** Only advertise a same-day alarm if it still exists in the native schedule. */
+    fun followingAlarm(context: Context, group: String, epochMs: Long): Long? {
+      if (group.isBlank()) return null
+      val isoFormat = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT)
+      val date = isoFormat.format(Date(epochMs))
+      val after = maxOf(epochMs, System.currentTimeMillis())
+      val items = readPlan(context).items
+      return (0 until items.length()).asSequence()
+        .mapNotNull { items.optJSONObject(it) }
+        .filter { it.optString("groupId") == group && it.optString("isoDate") == date }
+        .mapNotNull { item ->
+          val timeId = item.optString("timeId")
+          val nextEpoch = item.optLong("epochMs")
+          nextEpoch.takeIf {
+            timeId.isNotBlank() && it > after && ZfAlarmSchedule.isCurrent(context, "$group:$timeId:$date", it)
+          }
+        }
+        .minOrNull()
+    }
+
+    private fun parseAccent(value: String?): Int? = value?.let {
+      runCatching { Color.parseColor(it) }.getOrNull()
     }
 
     /** Exact sRGB mix: first * weight + second * (1 - weight) */
@@ -108,7 +136,7 @@ open class ZfPlanWidget : AppWidgetProvider() {
     private fun isNightMode(context: Context): Boolean =
       (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
 
-    private fun views(context: Context, layout: Int, plan: WidgetPlan, options: Bundle): RemoteViews {
+    private fun views(context: Context, layout: Int, plan: WidgetPlan): RemoteViews {
       val items = plan.items
       val now = System.currentTimeMillis()
       val next = (0 until items.length()).asSequence()
@@ -120,14 +148,16 @@ open class ZfPlanWidget : AppWidgetProvider() {
       val title = next?.optString("title").orEmpty().ifBlank { context.getString(R.string.zf_widget_empty) }
       val caption = context.getString(R.string.zf_widget_caption)
       val isoFormat = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT)
+      val eventDate = next?.let { item ->
+        item.optString("isoDate").ifBlank { isoFormat.format(Date(item.optLong("epochMs"))) }
+      }
       val calendar = Uri.parse("zhouerfuqi:///calendar").buildUpon()
-      if (layout != R.layout.zf_widget_rhythm && timestamp != null) {
-        val isoDate = next?.optString("isoDate").orEmpty().ifBlank { isoFormat.format(Date(timestamp)) }
-        calendar.appendQueryParameter("date", isoDate)
+      if (layout != R.layout.zf_widget_rhythm && eventDate != null) {
+        calendar.appendQueryParameter("date", eventDate)
       }
 
       // v17 theme tokens derived from accent
-      val accent = runCatching { Color.parseColor(plan.accent) }.getOrDefault(Color.rgb(22, 119, 255))
+      val accent = parseAccent(plan.accent) ?: Color.rgb(22, 119, 255)
       val dark = isNightMode(context)
       val cardColor = if (dark) mixColor(accent, Color.rgb(33, 25, 20), 0.08f) else Color.rgb(255, 252, 248)
       val ink = if (dark) Color.rgb(247, 237, 228) else mixColor(accent, Color.rgb(46, 33, 26), 0.14f)
@@ -142,7 +172,11 @@ open class ZfPlanWidget : AppWidgetProvider() {
       }
 
       return RemoteViews(context.packageName, layout).apply {
-        setInt(R.id.zf_widget_bg, "setColorFilter", cardColor)
+        if (layout == R.layout.zf_widget) {
+          setImageViewBitmap(R.id.zf_widget_bg, nextAlarmWidgetBackground(accent, dark))
+        } else {
+          setInt(R.id.zf_widget_bg, "setColorFilter", cardColor)
+        }
 
         if (layout == R.layout.zf_widget_wide || layout == R.layout.zf_widget_rhythm) {
           val today = isoFormat.format(Date(now))
@@ -192,31 +226,55 @@ open class ZfPlanWidget : AppWidgetProvider() {
         }
 
         if (layout == R.layout.zf_widget) {
-          val minWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
-          val compact = minWidth in 1..179
-          val summary = buildSummary(context, plan.days)
-          val showSummary = !compact && summary.isNotBlank()
-          setTextViewText(R.id.zf_widget_caption, if (compact && date.isNotBlank()) date else caption)
-          setTextViewText(R.id.zf_widget_date, date)
-          setTextViewText(R.id.zf_widget_summary, summary)
-          setTextColor(R.id.zf_widget_caption, deep)
-          setTextColor(R.id.zf_widget_date, ink2)
-          setTextColor(R.id.zf_widget_summary, deep)
-          setInt(R.id.zf_widget_divider, "setBackgroundColor", dividerColor)
-          setViewVisibility(R.id.zf_widget_date, if (compact || date.isBlank()) View.GONE else View.VISIBLE)
-          setViewVisibility(R.id.zf_widget_divider, if (showSummary) View.VISIBLE else View.GONE)
-          setViewVisibility(R.id.zf_widget_summary, if (showSummary) View.VISIBLE else View.GONE)
+          val relativeDate = eventDate?.let { relativeDate(context, isoFormat, now, it, date) }
+          val shift = next?.optString("shiftName").orEmpty().ifBlank { title }
+          val heading = relativeDate?.let { "$it · $shift" } ?: caption
+          setTextViewText(R.id.zf_widget_caption, heading)
+          setTextColor(R.id.zf_widget_caption, Color.WHITE)
+          setTextColor(R.id.zf_widget_time, Color.WHITE)
+          setTextColor(R.id.zf_widget_title, Color.WHITE)
+          setTextColor(R.id.zf_widget_countdown, Color.WHITE)
+          setViewVisibility(R.id.zf_widget_title, if (timestamp == null) View.VISIBLE else View.GONE)
+          updateCountdown(R.id.zf_widget_countdown, now, timestamp, context.getString(R.string.zf_widget_countdown_format))
         }
 
         if (layout == R.layout.zf_widget_capsule) {
-          setInt(R.id.zf_widget_icon, "setColorFilter", clockColor)
-          setTextViewText(R.id.zf_widget_date, date)
+          setImageViewBitmap(R.id.zf_widget_capsule_badge, alarmCapsuleBadge(accent))
+          setInt(R.id.zf_widget_capsule_chevron, "setColorFilter", ink2)
           setTextColor(R.id.zf_widget_date, ink2)
-          setViewVisibility(R.id.zf_widget_date, if (date.isBlank()) View.GONE else View.VISIBLE)
+          updateCountdown(
+            R.id.zf_widget_date, now, timestamp,
+            context.getString(R.string.zf_widget_capsule_countdown_format, date, "%s"),
+          )
         }
 
         open(context, calendar.build())?.let { setOnClickPendingIntent(R.id.zf_widget_root, it) }
       }
+    }
+
+    private fun relativeDate(
+      context: Context,
+      format: SimpleDateFormat,
+      now: Long,
+      date: String,
+      fallback: String,
+    ): String {
+      val tomorrow = Calendar.getInstance().apply {
+        timeInMillis = now
+        add(Calendar.DAY_OF_YEAR, 1)
+      }
+      return when (date) {
+        format.format(Date(now)) -> context.getString(R.string.zf_widget_today)
+        format.format(tomorrow.time) -> context.getString(R.string.zf_widget_tomorrow)
+        else -> fallback
+      }
+    }
+
+    private fun RemoteViews.updateCountdown(viewId: Int, now: Long, timestamp: Long?, format: String) {
+      val base = SystemClock.elapsedRealtime() + ((timestamp ?: now) - now)
+      setChronometerCountDown(viewId, true)
+      setChronometer(viewId, base, format, timestamp != null)
+      setViewVisibility(viewId, if (timestamp == null) View.GONE else View.VISIBLE)
     }
 
     private fun open(context: Context, uri: Uri): PendingIntent? {
@@ -236,43 +294,6 @@ open class ZfPlanWidget : AppWidgetProvider() {
         .appendQueryParameter("widgetAction", Uri.encode(alarm))
         .build()
       return open(context, uri)
-    }
-
-    private fun buildSummary(context: Context, days: JSONArray): String {
-      if (days.length() == 0) return ""
-      val dayObjects = (0 until days.length()).mapNotNull { days.optJSONObject(it) }
-      if (dayObjects.isEmpty()) return ""
-
-      val anyRing = dayObjects.any { it.optBoolean("ring", false) }
-      if (!anyRing) return context.getString(R.string.zf_widget_no_days)
-
-      // Prefer enriched v17 7-day rhythm strip when shortLabel & dayNumber are present
-      val week = dayObjects.take(7)
-      val hasRhythm = week.all { it.optString("shortLabel").isNotBlank() && it.optInt("dayNumber", 0) > 0 }
-      if (hasRhythm) {
-        val compactChars = week.all { it.optString("shortLabel").length <= 1 }
-        return if (compactChars) {
-          week.joinToString("  ") { d -> "${d.optInt("dayNumber")}${d.optString("shortLabel")}" }
-        } else {
-          week.joinToString(" · ") { d ->
-            val mark = if (d.optBoolean("ring", false)) d.optString("shortLabel") else "–"
-            "${d.optInt("dayNumber")}$mark"
-          }
-        }
-      }
-
-      // Backward-compatible fallback for older payloads without shortLabel/dayNumber
-      val upcoming = dayObjects
-        .filter { it.optBoolean("ring", false) }
-        .take(3)
-        .map { day ->
-          val label = day.optString("weekday").ifBlank { day.optString("label") }
-          val count = day.optInt("count", 0)
-          if (count > 0) "$label $count" else label
-        }
-      val remaining = dayObjects.count { it.optBoolean("ring", false) } - upcoming.size
-      val suffix = if (remaining <= 0) "" else "  ·  ${context.getString(R.string.zf_widget_more, remaining)}"
-      return upcoming.joinToString("  ·  ") + suffix
     }
   }
 }

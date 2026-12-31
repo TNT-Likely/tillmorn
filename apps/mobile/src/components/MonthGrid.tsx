@@ -175,26 +175,18 @@ export function MonthGrid({
                     >
                       {index + 1}
                     </Text>
-                    {item?.shiftTag ? (
-                      <Text
-                        numberOfLines={1}
-                        style={[
-                          styles.lgShift,
-                          { color: active ? '#FFFFFF' : t.deep },
-                        ]}
-                      >
-                        {item.shiftTag}
-                      </Text>
-                    ) : item?.corner ? (
-                      <Text
-                        style={[
-                          styles.lgCorner,
-                          { color: active ? 'rgba(255,255,255,0.85)' : t.text3 },
-                        ]}
-                      >
-                        {item.corner}
-                      </Text>
-                    ) : null}
+                    <View style={styles.lgTags}>
+                      {item?.shiftTag ? (
+                        <Text numberOfLines={1} style={[styles.lgShift, { color: active ? '#FFFFFF' : t.deep }]}>
+                          {item.shiftTag}
+                        </Text>
+                      ) : null}
+                      {item?.corner && item.corner !== item.shiftTag ? (
+                        <Text style={[styles.lgCorner, { color: active ? 'rgba(255,255,255,0.85)' : t.text2 }]}>
+                          {item.corner}
+                        </Text>
+                      ) : null}
+                    </View>
                   </View>
                   <Text
                     numberOfLines={1}
@@ -370,6 +362,7 @@ const styles = StyleSheet.create({
   colSlotLarge: {
     paddingHorizontal: 3,
   },
+  lgTags: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 },
   weekday: {
     textAlign: 'center',
     fontSize: 11,

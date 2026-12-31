@@ -21,6 +21,7 @@
       "infoPlist": {
         "CFBundleAllowMixedLocalizations": true,
         "NSAlarmKitUsageDescription": "TillMorn uses system alarms to ring at the times in your shift schedule.",
+        "NSSupportsLiveActivities": true,
         "NSPhotoLibraryUsageDescription": "Choose a photo to use as your avatar on the TillMorn home screen.",
         "ITSAppUsesNonExemptEncryption": false
       }

@@ -6,6 +6,7 @@ import notifee from 'react-native-notify-kit';
 import { ThemeProvider, useTheme } from '@/theme';
 import { FeedbackProvider } from '@/components/Feedback';
 import { AppDialog, DialogCopy } from '@/components/AppDialog';
+import { WindowGeometryProvider } from '@/components/WindowGeometry';
 import { gateway } from '@/gateway';
 import { useLocale } from '@/i18n';
 import { settingsCopy } from '@/i18n/settings';
@@ -16,11 +17,15 @@ import { useGroups } from '@/stores/groups';
 
 type RingRoute = { timeLabel: string; title?: string; alarmId?: string };
 
+export const unstable_settings = { anchor: 'index' };
+
 export default function RootLayout() {
   return (
     <ThemeProvider>
       <FeedbackProvider>
-        <AppNavigation />
+        <WindowGeometryProvider>
+          <AppNavigation />
+        </WindowGeometryProvider>
       </FeedbackProvider>
     </ThemeProvider>
   );
@@ -98,7 +103,12 @@ function AppNavigation() {
       {/* v2.1 单主屏架构:首页唯一常驻;月历/设置/关于为底部滑出的模态抽屉 */}
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.bg } }}>
         <Stack.Screen name="index" />
-        <Stack.Screen name="calendar" options={{ animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="calendar" options={{
+          presentation: 'transparentModal',
+          animation: 'slide_from_bottom',
+          contentStyle: { backgroundColor: 'transparent' },
+          gestureEnabled: false,
+        }} />
         <Stack.Screen name="settings" options={{ animation: 'slide_from_bottom' }} />
         <Stack.Screen name="about" options={{ animation: 'slide_from_bottom' }} />
         <Stack.Screen name="group/[id]" />

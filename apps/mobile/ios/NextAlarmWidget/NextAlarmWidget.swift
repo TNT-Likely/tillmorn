@@ -136,15 +136,18 @@ private struct PlannedAlarm: Decodable {
   let date: String?
   let time: String?
   let shiftName: String?
+  let isoDate: String?
 
   var timestamp: Date { Date(timeIntervalSince1970: epochMs / 1000) }
+  var calendarDate: String { isoDate.flatMap { $0.isEmpty ? nil : $0 } ?? localISODate(for: timestamp) }
 
-  init(epochMs: Double, title: String, date: String?, time: String?, shiftName: String? = nil) {
+  init(epochMs: Double, title: String, date: String?, time: String?, shiftName: String? = nil, isoDate: String? = nil) {
     self.epochMs = epochMs
     self.title = title
     self.date = date
     self.time = time
     self.shiftName = shiftName
+    self.isoDate = isoDate
   }
 
   init(from decoder: Decoder) throws {
@@ -154,10 +157,11 @@ private struct PlannedAlarm: Decodable {
     date = try container.decodeIfPresent(String.self, forKey: .date)
     time = try container.decodeIfPresent(String.self, forKey: .time)
     shiftName = try container.decodeIfPresent(String.self, forKey: .shiftName)
+    isoDate = try? container.decodeIfPresent(String.self, forKey: .isoDate)
   }
 
   private enum CodingKeys: String, CodingKey {
-    case epochMs, title, date, time, shiftName
+    case epochMs, title, date, time, shiftName, isoDate
   }
 }
 
@@ -302,15 +306,32 @@ private struct NextAlarmEntry: TimelineEntry {
   var secondAlarm: PlannedAlarm? { upcoming.dropFirst().first }
 }
 
-private func localISODate(for date: Date, calendar: Calendar = .autoupdatingCurrent) -> String {
+private var plannerCalendar: Calendar {
+  var calendar = Calendar(identifier: .gregorian)
+  calendar.timeZone = .autoupdatingCurrent
+  return calendar
+}
+
+private func localISODate(for date: Date, calendar: Calendar = plannerCalendar) -> String {
   let comps = calendar.dateComponents([.year, .month, .day], from: date)
   return String(format: "%04d-%02d-%02d", comps.year ?? 0, comps.month ?? 0, comps.day ?? 0)
+}
+
+private func calendarURL(for date: String? = nil) -> URL {
+  var components = URLComponents()
+  components.scheme = "zhouerfuqi"
+  components.host = ""
+  components.path = "/calendar"
+  if let date {
+    components.queryItems = [URLQueryItem(name: "date", value: date)]
+  }
+  return components.url!
 }
 
 private struct NextAlarmProvider: TimelineProvider {
   func placeholder(in context: Context) -> NextAlarmEntry {
     let now = Date.now
-    let calendar = Calendar.autoupdatingCurrent
+    let calendar = plannerCalendar
     let copy = WidgetLocalization()
 
     let day1 = calendar.date(byAdding: .day, value: 1, to: now) ?? now
@@ -378,7 +399,7 @@ private struct NextAlarmProvider: TimelineProvider {
     let now = Date()
     let payload = readPlan()
     let alarms = payload.items.filter { $0.timestamp > now }.sorted { $0.epochMs < $1.epochMs }
-    let calendar = Calendar.autoupdatingCurrent
+    let calendar = plannerCalendar
     let startOfToday = calendar.startOfDay(for: now)
     let midnights = (1...7).compactMap { calendar.date(byAdding: .day, value: $0, to: startOfToday) }
     var changeDates = Set(alarms.prefix(48).map(\.timestamp))
@@ -440,6 +461,7 @@ private struct OrbitRingsOverlay: View {
 
 private struct ResolvedDay: Identifiable {
   let id: Int
+  let date: String
   let dayNumber: Int
   let shortLabel: String
   let ring: Bool
@@ -448,14 +470,42 @@ private struct ResolvedDay: Identifiable {
   let isNext: Bool
 }
 
+private extension NextAlarmEntry {
+  func resolvedDays(copy: WidgetLocalization) -> [ResolvedDay] {
+    let calendar = plannerCalendar
+    let todayISO = localISODate(for: date, calendar: calendar)
+    let nextISO = alarm?.calendarDate
+    let offText = copy.text("widget.off")
+    let onText = copy.text("widget.on")
+    let sourceDays = days.filter { $0.date.isEmpty || $0.date >= todayISO }
+
+    return sourceDays.prefix(14).enumerated().map { index, day in
+      let fallbackDay = calendar.date(byAdding: .day, value: index, to: date) ?? date
+      let dayDate = day.date.isEmpty ? localISODate(for: fallbackDay, calendar: calendar) : day.date
+      return ResolvedDay(
+        id: index,
+        date: dayDate,
+        dayNumber: day.dayNumber > 0 ? day.dayNumber : calendar.component(.day, from: fallbackDay),
+        shortLabel: day.shortLabel.isEmpty ? (day.ring ? onText : offText) : day.shortLabel,
+        ring: day.ring,
+        firstHour: day.firstHour,
+        isToday: dayDate == todayISO,
+        isNext: dayDate == nextISO
+      )
+    }
+  }
+}
+
 private struct RhythmScatterPlot: View {
   let days: [ResolvedDay]
   let theme: WidgetTheme
+  var compact = false
+  private let copy = WidgetLocalization()
 
   var body: some View {
     HStack(alignment: .bottom, spacing: 2) {
       ForEach(days.prefix(7)) { day in
-        VStack(spacing: 4) {
+        VStack(spacing: compact ? 2 : 4) {
           GeometryReader { geo in
             ZStack {
               if day.ring {
@@ -470,17 +520,17 @@ private struct RhythmScatterPlot: View {
                 if day.isNext {
                   Circle()
                     .fill(theme.soft)
-                    .frame(width: 18, height: 18)
+                    .frame(width: compact ? 12 : 18, height: compact ? 12 : 18)
                     .position(x: geo.size.width / 2, y: y)
                   Circle()
                     .fill(theme.accent)
                     .widgetAccentable()
-                    .frame(width: 10.5, height: 10.5)
+                    .frame(width: compact ? 7 : 10.5, height: compact ? 7 : 10.5)
                     .position(x: geo.size.width / 2, y: y)
                 } else {
                   Circle()
                     .fill(theme.dotMuted)
-                    .frame(width: 8.5, height: 8.5)
+                    .frame(width: compact ? 6 : 8.5, height: compact ? 6 : 8.5)
                     .position(x: geo.size.width / 2, y: y)
                 }
               }
@@ -488,17 +538,19 @@ private struct RhythmScatterPlot: View {
           }
           .frame(maxHeight: .infinity)
 
-          Text(day.shortLabel)
-            .font(.system(size: 10, weight: .bold))
-            .foregroundStyle(day.ring ? theme.ink2 : theme.ink3)
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
+          if !compact {
+            Text(day.shortLabel)
+              .font(.system(size: 10, weight: .bold))
+              .foregroundStyle(day.ring ? theme.ink2 : theme.ink3)
+              .lineLimit(1)
+              .minimumScaleFactor(0.7)
+          }
 
           Text("\(day.dayNumber)")
-            .font(.system(size: 11, weight: .bold))
+            .font(.system(size: compact ? 10 : 11, weight: .bold))
             .monospacedDigit()
             .foregroundStyle(day.isToday ? Color.white : theme.ink)
-            .frame(width: 19, height: 19)
+            .frame(width: compact ? 15 : 19, height: compact ? 15 : 19)
             .background(
               Circle()
                 .fill(day.isToday ? theme.accent : .clear)
@@ -506,8 +558,15 @@ private struct RhythmScatterPlot: View {
             )
         }
         .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibleDay(day))
       }
     }
+  }
+
+  private func accessibleDay(_ day: ResolvedDay) -> String {
+    let label = day.ring ? copy.text("widget.on") : copy.text("widget.off")
+    return copy.format("widget.dayStatus", day.date, label)
   }
 }
 
@@ -523,7 +582,7 @@ private struct NextAlarmView: View {
     WidgetTheme(accentHex: entry.accent, colorScheme: colorScheme)
   }
 
-  private var calendar: Calendar { Calendar.autoupdatingCurrent }
+  private var calendar: Calendar { plannerCalendar }
 
   private var isAccessory: Bool {
     switch family {
@@ -589,58 +648,7 @@ private struct NextAlarmView: View {
     return Text("In \(date, style: .relative)")
   }
 
-  private var resolvedDays: [ResolvedDay] {
-    let todayISO = localISODate(for: entry.date, calendar: calendar)
-    let nextISO = entry.alarm.map { localISODate(for: $0.timestamp, calendar: calendar) }
-    let offText = copy.text("widget.off")
-    let onText = copy.text("widget.on")
-
-    let sourceDays: [PlannedDay]
-    if !entry.days.isEmpty {
-      let trimmed = entry.days.drop(while: { !$0.date.isEmpty && $0.date < todayISO })
-      sourceDays = trimmed.count >= 7 ? Array(trimmed) : entry.days
-    } else {
-      sourceDays = []
-    }
-
-    if sourceDays.isEmpty {
-      return (0..<14).map { offset in
-        let d = calendar.date(byAdding: .day, value: offset, to: entry.date) ?? entry.date
-        let iso = localISODate(for: d, calendar: calendar)
-        return ResolvedDay(
-          id: offset,
-          dayNumber: calendar.component(.day, from: d),
-          shortLabel: offText,
-          ring: false,
-          firstHour: nil,
-          isToday: offset == 0,
-          isNext: nextISO != nil && iso == nextISO
-        )
-      }
-    }
-
-    return Array(sourceDays.prefix(14).enumerated()).map { index, day in
-      let fallbackDay = calendar.date(byAdding: .day, value: index, to: entry.date) ?? entry.date
-      let number = day.dayNumber > 0 ? day.dayNumber : calendar.component(.day, from: fallbackDay)
-      let label = !day.shortLabel.isEmpty ? day.shortLabel : (day.ring ? onText : offText)
-      let isToday = !day.date.isEmpty ? (day.date == todayISO) : day.isToday
-      let isNext: Bool
-      if let nextISO, !day.date.isEmpty {
-        isNext = day.date == nextISO
-      } else {
-        isNext = day.isNext
-      }
-      return ResolvedDay(
-        id: index,
-        dayNumber: number,
-        shortLabel: label,
-        ring: day.ring,
-        firstHour: day.firstHour,
-        isToday: isToday,
-        isNext: isNext
-      )
-    }
-  }
+  private var resolvedDays: [ResolvedDay] { entry.resolvedDays(copy: copy) }
 
   // MARK: - Small Widget (.systemSmall)
 
@@ -764,7 +772,14 @@ private struct NextAlarmView: View {
           .foregroundStyle(theme.ink3)
           .lineLimit(1)
 
-        RhythmScatterPlot(days: resolvedDays, theme: theme)
+        if resolvedDays.isEmpty {
+          Text(copy.text("widget.noPlan"))
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(theme.ink2)
+            .frame(maxHeight: .infinity, alignment: .center)
+        } else {
+          RhythmScatterPlot(days: resolvedDays, theme: theme)
+        }
       }
       .frame(width: 148)
       .frame(maxHeight: .infinity)
@@ -843,40 +858,53 @@ private struct NextAlarmView: View {
             .font(.system(size: 12, weight: .bold))
             .foregroundStyle(theme.ink)
           Spacer()
-          Text(copy.format("widget.workDays", workCount))
-            .font(.system(size: 11.5, weight: .bold))
-            .foregroundStyle(theme.ink3)
+          if !days14.isEmpty {
+            Text(copy.format("widget.workDays", workCount))
+              .font(.system(size: 11.5, weight: .bold))
+              .foregroundStyle(theme.ink2)
+          }
         }
 
-        LazyVGrid(
-          columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 7),
-          spacing: 6
-        ) {
-          ForEach(days14) { day in
-            VStack(spacing: 2.5) {
-              Text("\(day.dayNumber)")
-                .font(.system(size: 12.5, weight: .bold))
-                .monospacedDigit()
-                .foregroundStyle(day.isNext ? Color.white : (day.ring ? theme.deep : theme.ink3))
-                .frame(width: 30, height: 30)
-                .background(
-                  Circle()
-                    .fill(day.isNext ? theme.accent : (day.ring ? theme.fill : .clear))
-                    .widgetAccentable(day.isNext)
-                )
-                .overlay(
-                  Circle()
-                    .strokeBorder(
-                      day.isToday ? (day.isNext ? Color.white.opacity(0.65) : theme.accent) : .clear,
-                      lineWidth: 1.5
+        if days14.isEmpty {
+          Text(copy.text("widget.noPlan"))
+            .font(.system(size: 11.5, weight: .semibold))
+            .foregroundStyle(theme.ink2)
+        } else {
+          LazyVGrid(
+            columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 7),
+            spacing: 6
+          ) {
+            ForEach(days14) { day in
+              Link(destination: calendarURL(for: day.date)) {
+                VStack(spacing: 2.5) {
+                  Text("\(day.dayNumber)")
+                    .font(.system(size: 12.5, weight: .bold))
+                    .monospacedDigit()
+                    .foregroundStyle(day.isNext ? Color.white : (day.ring ? theme.deep : theme.ink3))
+                    .frame(width: 30, height: 30)
+                    .background(
+                      Circle()
+                        .fill(day.isNext ? theme.accent : (day.ring ? theme.fill : .clear))
+                        .widgetAccentable(day.isNext)
                     )
-                )
+                    .overlay(
+                      Circle()
+                        .strokeBorder(
+                          day.isToday ? (day.isNext ? Color.white.opacity(0.65) : theme.accent) : .clear,
+                          lineWidth: 1.5
+                        )
+                    )
 
-              Text(day.shortLabel)
-                .font(.system(size: 9.5, weight: .bold))
-                .foregroundStyle(day.ring ? theme.ink2 : theme.ink3)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
+                  Text(day.shortLabel)
+                    .font(.system(size: 9.5, weight: .bold))
+                    .foregroundStyle(day.ring ? theme.ink2 : theme.ink3)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                }
+                .frame(maxWidth: .infinity)
+                .contentShape(Rectangle())
+              }
+              .accessibilityLabel(copy.format("widget.openDay", day.date))
             }
           }
         }
@@ -958,6 +986,16 @@ private struct NextAlarmView: View {
       : "\(datePart) \(timeText(for: alarm)) \(shift)"
   }
 
+  private var rectangularSubtitle: String {
+    guard let alarm = entry.alarm else { return copy.text("widget.empty") }
+    if let second = entry.secondAlarm, second.calendarDate == alarm.calendarDate {
+      let shift = shiftOrShortTitle(for: alarm)
+      let again = copy.format("widget.again", timeText(for: second))
+      return shift.isEmpty ? again : "\(shift) · \(again)"
+    }
+    return alarm.title.isEmpty ? copy.text("widget.caption") : alarm.title
+  }
+
   @ViewBuilder private var lockScreenFace: some View {
     switch family {
     case .accessoryCircular:
@@ -1020,9 +1058,10 @@ private struct NextAlarmView: View {
           .lineLimit(1)
           .widgetAccentable()
 
-        Text(entry.alarm?.title.isEmpty == false ? entry.alarm!.title : copy.text("widget.empty"))
+        Text(rectangularSubtitle)
           .font(.system(size: 11, weight: .medium))
           .opacity(0.8)
+          .minimumScaleFactor(0.72)
           .lineLimit(1)
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
@@ -1055,11 +1094,22 @@ private struct NextAlarmView: View {
     }
   }
 
+  private var smallSurface: LinearGradient {
+    if colorScheme == .dark {
+      return LinearGradient(
+        colors: [RGBColor(hex: "#1D1814").color, RGBColor(hex: "#2A211C").color],
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
+      )
+    }
+    return theme.heroGradient
+  }
+
   @ViewBuilder private var widgetSurface: some View {
     if family == .systemSmall {
-      theme.heroGradient
+      smallSurface
         .overlay(alignment: .bottomTrailing) {
-          OrbitRingsOverlay(size: 220, alpha: 0.22)
+          OrbitRingsOverlay(size: 220, alpha: colorScheme == .dark ? 0.12 : 0.22)
             .offset(x: 90, y: 110)
         }
         .clipped()
@@ -1071,9 +1121,143 @@ private struct NextAlarmView: View {
   var body: some View {
     content
       .environment(\.locale, copy.locale)
-      .widgetURL(URL(string: "zhouerfuqi://"))
-      .accessibilityElement(children: .combine)
+      .widgetURL(isAccessory ? URL(string: "zhouerfuqi:///") : calendarURL(for: entry.alarm?.calendarDate))
+      .accessibilityElement(children: family == .systemLarge ? .contain : .combine)
       .modifier(WidgetBackground(isAccessory: isAccessory) { widgetSurface })
+  }
+}
+
+// MARK: - Dedicated Rhythm and Workday Widgets
+
+private enum RhythmScope {
+  case week
+  case fortnight
+
+  var titleKey: String { self == .week ? "widget.week" : "widget.twoWeeks" }
+  var kind: String { self == .week ? "TillMornWeeklyRhythm" : "TillMornFortnightRhythm" }
+}
+
+private struct SmallRhythmView: View {
+  let entry: NextAlarmEntry
+  let scope: RhythmScope
+  @Environment(\.colorScheme) private var colorScheme
+  @Environment(\.widgetRenderingMode) private var renderingMode
+  private let copy = WidgetLocalization()
+
+  var body: some View {
+    let theme = WidgetTheme(accentHex: entry.accent, colorScheme: colorScheme)
+    let compact = scope == .fortnight
+    let days = entry.resolvedDays(copy: copy)
+    let heading = renderingMode == .fullColor ? theme.deep : Color.primary
+    VStack(alignment: .leading, spacing: compact ? 5 : 8) {
+      HStack(spacing: 4) {
+        Text(copy.text(scope.titleKey))
+          .font(.system(size: 13, weight: .bold))
+          .foregroundStyle(heading)
+          .lineLimit(1)
+          .minimumScaleFactor(0.75)
+          .layoutPriority(1)
+        if scope == .week, days.count >= 7 {
+          let work = days.prefix(7).filter(\.ring).count
+          Spacer(minLength: 0)
+          Text(copy.format("widget.weekCount", work, 7 - work))
+            .font(.system(size: 10, weight: .semibold))
+            .foregroundStyle(renderingMode == .fullColor ? theme.ink2 : Color.primary.opacity(0.85))
+            .lineLimit(1)
+            .minimumScaleFactor(0.65)
+        }
+      }
+
+      if days.isEmpty {
+        Text(copy.text("widget.noPlan"))
+          .font(.system(size: 11, weight: .semibold))
+          .foregroundStyle(heading)
+          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+      } else {
+        RhythmScatterPlot(days: days, theme: theme, compact: compact)
+        if compact, days.count > 7 {
+          RhythmScatterPlot(days: Array(days.dropFirst(7)), theme: theme, compact: true)
+        }
+      }
+    }
+    .padding(compact ? 11 : 14)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .environment(\.locale, copy.locale)
+    .widgetURL(calendarURL())
+    .modifier(WidgetBackground(isAccessory: false) { theme.card })
+  }
+}
+
+private struct WorkDaysView: View {
+  let entry: NextAlarmEntry
+  private let copy = WidgetLocalization()
+
+  var body: some View {
+    let week = Array(entry.resolvedDays(copy: copy).prefix(7))
+    let workCount = week.filter(\.ring).count
+    ZStack {
+      AccessoryWidgetBackground()
+      ForEach(0..<7, id: \.self) { index in
+        Circle()
+          .trim(from: Double(index) / 7, to: (Double(index) + 0.73) / 7)
+          .stroke(Color.primary.opacity(index < week.count && week[index].ring ? 1 : 0.27),
+                  style: StrokeStyle(lineWidth: 3, lineCap: .round))
+          .rotationEffect(.degrees(-90))
+          .padding(4)
+      }
+
+      VStack(spacing: 0) {
+        Text(week.isEmpty ? "—" : "\(workCount)")
+          .font(.system(size: 20, weight: .bold))
+          .monospacedDigit()
+          .widgetAccentable()
+        Text(copy.text("widget.workDaysShort"))
+          .font(.system(size: 8.5, weight: .semibold))
+          .lineLimit(1)
+          .minimumScaleFactor(0.7)
+      }
+      .padding(.horizontal, 8)
+    }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(week.isEmpty ? copy.text("widget.noPlan") : copy.format("widget.workDays", workCount))
+    .environment(\.locale, copy.locale)
+    .widgetURL(calendarURL())
+    .modifier(WidgetBackground(isAccessory: true) { Color.clear })
+  }
+}
+
+private extension RhythmScope {
+  @MainActor
+  func configuration() -> some WidgetConfiguration {
+    let copy = WidgetLocalization()
+    return StaticConfiguration(kind: kind, provider: NextAlarmProvider()) { entry in
+      SmallRhythmView(entry: entry, scope: self)
+    }
+    .configurationDisplayName(copy.text(titleKey))
+    .description(copy.text(self == .week ? "widget.weekDescription" : "widget.fortnightDescription"))
+    .supportedFamilies([.systemSmall])
+    .disableDefaultMarginsIfAvailable()
+  }
+}
+
+private struct WeeklyRhythmWidget: Widget {
+  var body: some WidgetConfiguration { RhythmScope.week.configuration() }
+}
+
+private struct FortnightRhythmWidget: Widget {
+  var body: some WidgetConfiguration { RhythmScope.fortnight.configuration() }
+}
+
+private struct WorkDaysWidget: Widget {
+  var body: some WidgetConfiguration {
+    let copy = WidgetLocalization()
+    return StaticConfiguration(kind: "TillMornWorkDays", provider: NextAlarmProvider()) { entry in
+      WorkDaysView(entry: entry)
+    }
+    .configurationDisplayName(copy.text("widget.workDaysName"))
+    .description(copy.text("widget.workDaysDescription"))
+    .supportedFamilies([.accessoryCircular])
+    .disableDefaultMarginsIfAvailable()
   }
 }
 
@@ -1113,7 +1297,6 @@ private extension WidgetConfiguration {
 
 // MARK: - Entry Point
 
-@main
 struct NextAlarmWidget: Widget {
   var body: some WidgetConfiguration {
     let copy = WidgetLocalization()
@@ -1127,5 +1310,18 @@ struct NextAlarmWidget: Widget {
       .accessoryCircular, .accessoryRectangular, .accessoryInline,
     ])
     .disableDefaultMarginsIfAvailable()
+  }
+}
+
+@main
+struct TillMornWidgets: WidgetBundle {
+  var body: some Widget {
+    NextAlarmWidget()
+    WeeklyRhythmWidget()
+    FortnightRhythmWidget()
+    WorkDaysWidget()
+    if #available(iOSApplicationExtension 26.0, *) {
+      ZfAlarmSnoozeActivity()
+    }
   }
 }

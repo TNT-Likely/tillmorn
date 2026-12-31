@@ -82,6 +82,9 @@ class ZfAlarmModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("ZfAlarm")
 
+    Function("hasWindowGeometryView") { true }
+    View(ZfWindowGeometryView::class) { Events("onGeometryChange") }
+
     Function("updateWidgetPlan") { json: String ->
       val context = appContext.reactContext?.applicationContext ?: throw Exception("React context unavailable")
       ZfPlanWidget.updatePlan(context, json)

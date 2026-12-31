@@ -18,7 +18,9 @@ export type AppDialogContent = {
   onConfirm?: () => void;
   cancel?: boolean;
   cancelLabel?: string;
+  secondaryAction?: { label: string; onPress: () => void; variant?: 'danger'; icon?: PanelIcon };
   hideFooter?: boolean;
+  afterFooter?: ReactNode;
 };
 
 export function AppDialog({
@@ -31,7 +33,9 @@ export function AppDialog({
   onConfirm,
   cancel = false,
   cancelLabel,
+  secondaryAction,
   hideFooter = false,
+  afterFooter,
   onClose,
   busy = false,
   visible = true,
@@ -117,6 +121,7 @@ export function AppDialog({
                   style={styles.body}
                   contentContainerStyle={styles.bodyContent}
                   keyboardShouldPersistTaps="handled"
+                  nestedScrollEnabled
                   automaticallyAdjustContentInsets={false}
                   contentInsetAdjustmentBehavior="never"
                   bounces={false}
@@ -127,10 +132,12 @@ export function AppDialog({
 
               {!hideFooter ? (
                 <View style={[styles.footer, centered && styles.cardFooter]}>
-                  {cancel ? (
+                  {cancel || secondaryAction ? (
                     <PanelButton
-                      label={cancelLabel ?? copy.cancel}
-                      onPress={dismiss}
+                      label={secondaryAction?.label ?? cancelLabel ?? copy.cancel}
+                      onPress={secondaryAction?.onPress ?? dismiss}
+                      variant={secondaryAction?.variant}
+                      icon={secondaryAction?.icon}
                       disabled={busy}
                       grow
                     />
@@ -144,6 +151,7 @@ export function AppDialog({
                   />
                 </View>
               ) : null}
+              {afterFooter}
             </View>
           </SafeAreaView>
         </KeyboardAvoidingView>

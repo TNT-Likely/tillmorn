@@ -55,6 +55,7 @@ export function CalendarPanel({
   detailLayout = 'card',
   inCard = false,
   allowManualDraft = true,
+  standalone = false,
   onManualDraftChange,
 }: {
   selected: string;
@@ -68,6 +69,7 @@ export function CalendarPanel({
   detailLayout?: 'card' | 'strip';
   inCard?: boolean;
   allowManualDraft?: boolean;
+  standalone?: boolean;
   onManualDraftChange?: (active: boolean) => void;
 }) {
   const router = useRouter();
@@ -228,7 +230,7 @@ export function CalendarPanel({
       hasOverride &&
       count === 0 &&
       shown.some((group) => (group.overrides?.[date]?.skippedTimeIds?.length ?? 0) > 0);
-    const corner = flag === true ? badges.holiday : hasOverride ? (locale === 'zh-CN' ? '调' : '*') : undefined;
+    const corner = hasOverride ? (locale === 'zh-CN' ? '调' : '*') : flag === true ? badges.holiday : undefined;
 
     if (draft) {
       return flag === true
@@ -264,9 +266,10 @@ export function CalendarPanel({
         work: true,
         tone: flag === false ? 'success' : 'accent',
         accessibilityLabel: common.dateContext([
-          flag === false ? badges.makeupLabel : undefined,
+          flag === false ? badges.makeupLabel : flag === true ? badges.holidayLabel : undefined,
           common.alarmCount(count),
           timeStr,
+          hasOverride ? copy.adjusted : undefined,
         ]),
       };
     }
@@ -274,11 +277,14 @@ export function CalendarPanel({
     return {
       text: hasSkippedOnly ? badges.rest : flag === true ? '' : '',
       timeText: flag === true ? copy.holidayWord : copy.rest,
-      corner: flag === true ? badges.holiday : hasOverride ? (locale === 'zh-CN' ? '调' : '*') : undefined,
+      corner,
       work: false,
       skipped: hasSkippedOnly,
       tone: flag === true ? 'warning' : 'muted',
-      accessibilityLabel: flag === true ? badges.holidayLabel : badges.restLabel,
+      accessibilityLabel: common.dateContext([
+        flag === true ? badges.holidayLabel : badges.restLabel,
+        hasOverride ? copy.adjusted : undefined,
+      ]),
     };
   };
 
@@ -308,6 +314,23 @@ export function CalendarPanel({
       names.get(primaryItem.groupId) ||
       home.alarm
     : copy.rest;
+
+  const manualActions = draft ? (
+    <View style={styles.btnRow}>
+      <PanelButton
+        label={copy.cancelEditing}
+        onPress={() => (changed ? setConfirm('discard') : setDraftState(null))}
+        grow
+      />
+      <PanelButton
+        label={copy.reviewAndSave}
+        variant="primary"
+        disabled={!changed}
+        onPress={() => setConfirm('save')}
+        grow
+      />
+    </View>
+  ) : null;
 
   const content = (
     <View style={[styles.wrapper, inCard && styles.wrapperInCard]}>
@@ -381,20 +404,7 @@ export function CalendarPanel({
           <Text style={[styles.dayMeta, { color: t.text2 }]}>
             {changed ? copy.datesChanged(added.length, removed.length) : copy.selectHint}
           </Text>
-          <View style={styles.btnRow}>
-            <PanelButton
-              label={copy.cancelEditing}
-              onPress={() => (changed ? setConfirm('discard') : setDraftState(null))}
-              grow
-            />
-            <PanelButton
-              label={copy.reviewAndSave}
-              variant="primary"
-              disabled={!changed}
-              onPress={() => setConfirm('save')}
-              grow
-            />
-          </View>
+          {!standalone ? manualActions : null}
         </View>
       ) : detailLayout === 'strip' ? (
         /* iPad 底部横条 */
@@ -643,6 +653,26 @@ export function CalendarPanel({
     </View>
   );
 
+  if (standalone) {
+    return (
+      <>
+        <ScrollView
+          style={styles.standaloneScroll}
+          contentContainerStyle={styles.standaloneContent}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          {content}
+        </ScrollView>
+        {manualActions ? (
+          <View style={[styles.standaloneFooter, { backgroundColor: t.bg, borderColor: t.line }]}>
+            {manualActions}
+          </View>
+        ) : null}
+      </>
+    );
+  }
+
   if (inCard) {
     return (
       <View style={[styles.cardShell, { backgroundColor: t.surface, boxShadow: t.cardShadow }]}>
@@ -654,6 +684,9 @@ export function CalendarPanel({
 }
 
 const styles = StyleSheet.create({
+  standaloneScroll: { flex: 1 },
+  standaloneContent: { paddingHorizontal: 18, paddingTop: 4, paddingBottom: 24 },
+  standaloneFooter: { paddingHorizontal: 18, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth },
   cardShell: {
     borderRadius: 24,
     padding: 18,

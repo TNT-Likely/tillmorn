@@ -13,12 +13,16 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
+import { expandGroups, occurrenceEpoch } from '@core';
 import { useFeedback } from '@/components/Feedback';
 import { formattingLocale, useLocale } from '@/i18n';
 import { alarmUiCopy } from '@/i18n/alarmUi';
 import { clockLabel } from '@/lib/clock';
+import { alarmId } from '@/scheduler/materialize';
 import { snooze } from '@/scheduler/sync';
+import { getHolidayCalendar } from '@/services/holidays';
 import { gateway } from '@/gateway';
+import { useGroups } from '@/stores/groups';
 import { useTheme } from '@/theme';
 
 const SNOOZE_MINUTES = 9;
@@ -195,25 +199,48 @@ export default function RingScreen() {
   const [delay, setDelay] = useState(0);
   const [busy, setBusy] = useState(false);
 
-  const sampleTime = new Date(initial.getTime() + delay * 60_000);
+  const groups = useGroups((snapshot) => snapshot.groups);
+  const alarmDate = typeof params.alarmId === 'string' ? params.alarmId.slice(-10) : '';
+  const dayAlarms = /^\d{4}-\d{2}-\d{2}$/.test(alarmDate) && Number.isFinite(Date.parse(alarmDate))
+    ? expandGroups(groups, getHolidayCalendar(), alarmDate, 1)
+    : [];
+  const occurrence = dayAlarms.find((item) => alarmId(item) === params.alarmId);
+  const groupName = groups.find((group) => group.id === occurrence?.groupId)?.name;
+  const followUp = occurrence && dayAlarms.find((item) =>
+    item.groupId === occurrence.groupId &&
+    occurrenceEpoch(item) > Math.max(occurrenceEpoch(occurrence), initial.getTime()),
+  );
+
+  const scheduledEpoch = occurrence && occurrenceEpoch(occurrence);
+  const demoTime = new Date(initial);
+  demoTime.setHours(6, 40, 0, 0);
+  const displayDate = new Date(
+    state === 'ringing'
+      ? scheduledEpoch ?? (preview ? demoTime.getTime() : initial.getTime())
+      : initial.getTime() + delay * 60_000,
+  );
   // Notification payloads retain the wall time as HH:mm, even when the device uses AM/PM.
   const storedTime = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(params.timeLabel ?? '');
   const time = storedTime && !preview && state === 'ringing'
     ? clockLabel({ hour: Number(storedTime[1]), minute: Number(storedTime[2]) }, locale)
-    : clockLabel({ hour: sampleTime.getHours(), minute: sampleTime.getMinutes() }, locale);
-  const groupLabel = preview ? copy.previewTitle : params.title || copy.alarm;
-  const dateText = sampleTime.toLocaleDateString(formattingLocale(locale), {
+    : clockLabel({ hour: displayDate.getHours(), minute: displayDate.getMinutes() }, locale);
+  const alarmTitle = params.title || groupName || copy.alarm;
+  const alarmLabel = [occurrence?.shiftName, occurrence?.label].filter(Boolean).join(' · ')
+    || (preview && !occurrence ? copy.previewSample : alarmTitle);
+  const nextTime = followUp
+    ? clockLabel(followUp, locale)
+    : preview && !occurrence ? clockLabel({ hour: 6, minute: 50 }, locale) : undefined;
+  const dateText = displayDate.toLocaleDateString(formattingLocale(locale), {
     month: 'long',
     day: 'numeric',
     weekday: 'short',
     calendar: 'gregory',
   });
-  const caption =
-    state === 'snoozed'
-      ? copy.snoozed(SNOOZE_MINUTES)
-      : preview
-        ? copy.previewDetail
-        : copy.notification;
+  const caption = state === 'snoozed' ? copy.snoozed(SNOOZE_MINUTES) : [
+    preview ? copy.previewDetail : undefined,
+    groupName && groupName !== alarmLabel ? groupName : preview && !occurrence ? copy.previewSchedule : undefined,
+    nextTime ? copy.ringsAgain(nextTime) : undefined,
+  ].filter(Boolean).join(' · ') || copy.notification;
 
   const close = () => {
     if (preview) router.back();
@@ -224,7 +251,7 @@ export default function RingScreen() {
     if (busy) return false;
     setBusy(true);
     try {
-      if (later && !preview) await snooze(SNOOZE_MINUTES, groupLabel);
+      if (later && !preview) await snooze(SNOOZE_MINUTES, alarmTitle);
       if (!preview && params.alarmId) await gateway.cancel([params.alarmId]);
       if (later) setDelay(SNOOZE_MINUTES);
       setState(later ? 'snoozed' : 'closed');
@@ -277,7 +304,7 @@ export default function RingScreen() {
                 <Ionicons name="checkmark" size={32} color="#FFFFFF" />
               </View>
               <Text style={styles.closedTitle}>{copy.stopped}</Text>
-              <Text style={styles.caption}>{groupLabel}</Text>
+              <Text style={styles.caption}>{preview ? copy.previewTitle : alarmLabel}</Text>
             </>
           ) : (
             <>
@@ -290,7 +317,7 @@ export default function RingScreen() {
               >
                 {time}
               </Text>
-              <Text style={styles.label}>{groupLabel}</Text>
+              <Text style={styles.label}>{alarmLabel}</Text>
               <Text style={styles.caption}>{caption}</Text>
             </>
           )}

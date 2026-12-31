@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { addDays, diffDays, expandGroups, isoWeekday, mod, nextUpcomingOccurrences, occurrenceEpoch, type AlarmGroup, type Occurrence } from '@core';
 import { useAdaptiveLayout } from '@/components/AdaptiveLayout';
@@ -54,6 +54,7 @@ export default function HomeScreen() {
   const { widgetSkip, widgetGroup, widgetAction } = useLocalSearchParams<WidgetSkipParams>();
   const t = useTheme();
   const layout = useAdaptiveLayout();
+  const insets = useSafeAreaInsets();
   const locale = useLocale();
   const { common, home, calendar: calCopy } = planningMessages[locale];
   const weekdays = weekdayNames(locale);
@@ -450,14 +451,25 @@ export default function HomeScreen() {
     );
   }
 
-  /* ================= 3. 折叠屏展开 / 双屏设备 (左首页 + 右月历,中间安全沟槽) ================= */
+  /* ================= 3. 折叠屏 / 双屏 ================= */
   if (layout.isDualPane && groups.length > 0) {
+    const { division } = layout;
+    const stacked = division?.axis === 'horizontal';
+    const leadingSize = division
+      ? Math.max(0, division.start - (stacked ? insets.top : insets.left))
+      : undefined;
+    const gutter = division ? division.end - division.start : 0;
     return (
       <DecorativeBackdrop>
         <SafeAreaView edges={['top', 'right', 'bottom', 'left']} style={styles.fill}>
-          <View style={styles.dualGrid}>
+          <View style={[styles.dualGrid, stacked && styles.dualStack]}>
             <ScrollView
-              style={styles.dualPane}
+              style={[
+                styles.dualPane,
+                leadingSize !== undefined && (stacked
+                  ? { flex: 0, flexGrow: 0, flexShrink: 0, height: leadingSize }
+                  : { flex: 0, flexGrow: 0, flexShrink: 0, width: leadingSize }),
+              ]}
               contentContainerStyle={styles.dualPaneContent}
               showsVerticalScrollIndicator={false}
             >
@@ -496,6 +508,9 @@ export default function HomeScreen() {
               />
             </ScrollView>
 
+            {gutter > 0 ? (
+              <View pointerEvents="none" style={stacked ? { height: gutter } : { width: gutter }} />
+            ) : null}
             <ScrollView
               style={styles.dualPane}
               contentContainerStyle={[styles.dualPaneContent, styles.dualRightTop]}
@@ -699,16 +714,19 @@ const styles = StyleSheet.create({
   dualGrid: {
     flex: 1,
     flexDirection: 'row',
-    gap: 28,
-    paddingHorizontal: 20,
-    paddingTop: 6,
+  },
+  dualStack: {
+    flexDirection: 'column',
   },
   dualPane: {
     flex: 1,
     minWidth: 0,
+    minHeight: 0,
   },
   dualPaneContent: {
     gap: 14,
+    paddingHorizontal: 16,
+    paddingTop: 6,
     paddingBottom: 28,
   },
   dualRightTop: {
