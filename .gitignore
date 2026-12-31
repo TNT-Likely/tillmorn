@@ -4,6 +4,7 @@ build/
 *.log
 .DS_Store
 .expo/
+.wrangler/
 .env
 .env.*
 
