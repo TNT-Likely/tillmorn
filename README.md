@@ -5,6 +5,7 @@
 
 <p align="center"><strong>A calm shift alarm for schedules that change.</strong></p>
 <p align="center">English · <a href="README.zh-CN.md">简体中文</a></p>
+<p align="center"><a href="https://tillmorn.beejz.com/en/">Official website</a> · <a href="https://tillmorn.beejz.com/design/v17/">v17 design archive</a></p>
 
 <p align="center">
   <a href="docs/store-launch/en-US/app-store/01-next-alarm.png"><img src="docs/store-launch/en-US/app-store/01-next-alarm.png" alt="Next alarm, 14-day rhythm strip, and system registration status on iPhone" width="31%" /></a>

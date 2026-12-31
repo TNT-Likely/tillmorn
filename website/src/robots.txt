@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://tillmorn.beejz.com/sitemap.xml

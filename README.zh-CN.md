@@ -5,6 +5,7 @@
 
 <p align="center"><strong>设好班表，明早几点响一眼就知道，休班绝不乱响。</strong></p>
 <p align="center"><a href="README.md">English</a> · 简体中文</p>
+<p align="center"><a href="https://tillmorn.beejz.com/">官方网站</a> · <a href="https://tillmorn.beejz.com/design/v17/">v17 设计档案</a></p>
 
 <p align="center">
   <a href="docs/store-launch/zh-CN/app-store/01-next-alarm.png"><img src="docs/store-launch/zh-CN/app-store/01-next-alarm.png" alt="iPhone 首页下次响铃、14 天节奏预览与系统登记状态" width="31%" /></a>
