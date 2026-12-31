@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { AppState, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AppState, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect } from 'expo-router';
@@ -10,25 +10,26 @@ import { TrialDialog } from '@/components/TrialDialog';
 import { TrialStatus } from '@/components/TrialStatus';
 import { useLocale } from '@/i18n';
 import { commonCopy } from '@/i18n/settings';
-import { guideCopy } from '@/i18n/support';
+import { guideCopy, huaweiPopupCopy } from '@/i18n/support';
 import { useTheme } from '@/theme';
 import { gateway } from '@/gateway';
 import type { AlarmPermissionStatus } from '@/gateway/types';
 import {
+  needsHuaweiPopupCheck,
   openAlarmPermissionSettings,
   openAppNotificationSettings,
   requestNotificationPermission,
+  supportsFullScreenPermissionCheck,
   supportsNotificationPermissionPrompt,
 } from '@/services/permissions';
 import { isIgnoringBatteryOptimizations, requestIgnoreBatteryOptimization } from '@/services/battery';
-
-const hasFullScreenCheck = Platform.OS === 'android' && Number(Platform.Version) >= 34;
 
 export default function GuideScreen() {
   const t = useTheme();
   const locale = useLocale();
   const common = commonCopy[locale];
   const copy = guideCopy[locale];
+  const huaweiPopup = huaweiPopupCopy[locale];
   const p = t.panel;
   const [permissions, setPermissions] = useState<AlarmPermissionStatus | null>(null);
   const permission = permissions?.notifications;
@@ -70,7 +71,7 @@ export default function GuideScreen() {
   const checks = [
     Boolean(permissions?.notifications),
     Boolean(permissions?.exactAlarms),
-    ...(hasFullScreenCheck ? [Boolean(permissions?.fullScreen)] : []),
+    ...(supportsFullScreenPermissionCheck ? [Boolean(permissions?.fullScreen)] : []),
     Boolean(battery),
   ];
   const readyCount = checks.filter(Boolean).length;
@@ -162,7 +163,7 @@ export default function GuideScreen() {
             }
             divider
           />
-          {hasFullScreenCheck ? (
+          {supportsFullScreenPermissionCheck ? (
             <PanelRow
               icon="lock-closed-outline"
               title={copy.fullScreen}
@@ -187,6 +188,16 @@ export default function GuideScreen() {
                       )
                   : undefined
               }
+              divider
+            />
+          ) : null}
+          {needsHuaweiPopupCheck ? (
+            <PanelRow
+              icon="browsers-outline"
+              title={huaweiPopup.title}
+              detail={huaweiPopup.instructions}
+              value={huaweiPopup.manualCheck}
+              onPress={() => void Linking.openSettings().catch(() => setError(huaweiPopup.instructions))}
               divider
             />
           ) : null}

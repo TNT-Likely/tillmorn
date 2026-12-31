@@ -20,6 +20,7 @@ import { useLocale, usesChineseHolidaysByDefault } from '@/i18n';
 import { alarmUiCopy } from '@/i18n/alarmUi';
 import { planningMessages } from '@/i18n/planning';
 import { commonCopy, settingsCopy } from '@/i18n/settings';
+import { huaweiPopupCopy } from '@/i18n/support';
 import { clockLabel } from '@/lib/clock';
 import { dateLabel } from '@/lib/labels';
 import { scheduleMessage, useFutureSchedule } from '@/scheduler/future';
@@ -32,9 +33,11 @@ import { todayISO } from '@/scheduler/materialize';
 import { exportBackup, getRecoveryBackup, pickBackup, restoreBackup, type BackupFile } from '@/services/backup';
 import { holidayInfo, refreshHolidays } from '@/services/holidays';
 import {
+  needsHuaweiPopupCheck,
   openAlarmPermissionSettings,
   openAppNotificationSettings,
   requestNotificationPermission,
+  supportsFullScreenPermissionCheck,
   supportsNotificationPermissionPrompt,
 } from '@/services/permissions';
 import { checkUpdate, downloadAndInstall } from '@/services/updater';
@@ -59,6 +62,7 @@ export default function SettingsScreen() {
   const locale = useLocale();
   const common = commonCopy[locale];
   const copy = settingsCopy[locale];
+  const huaweiPopup = huaweiPopupCopy[locale];
   const trialCopy = alarmUiCopy[locale].trial;
   const { common: planCommon, home: homeCopy, avatar: avatarCopy } = planningMessages[locale];
   const notify = useFeedback();
@@ -78,6 +82,8 @@ export default function SettingsScreen() {
   const holiday = holidayInfo();
   const exactAvailable = android || isAlarmKitAvailable();
   const authorized = permissions?.notifications && (!exactAvailable || permissions.exactAlarms);
+  const needsAutomaticPermissions = permissions !== null &&
+    (!authorized || (supportsFullScreenPermissionCheck && !permissions.fullScreen));
   const [version] = useState(() => {
     try {
       return canUpdate ? getVersion().versionName : Constants.expoConfig?.version;
@@ -350,8 +356,9 @@ export default function SettingsScreen() {
   }
 
   const permissionsLabel = permissions === null ? copy.checkNotificationsAndAlarms
-    : authorized ? (exactAvailable ? copy.notificationsAndAlarmsEnabled : copy.notificationsEnabled)
-      : copy.checkMissingPermissions;
+    : needsAutomaticPermissions ? copy.checkMissingPermissions
+    : needsHuaweiPopupCheck ? huaweiPopup.summary
+    : exactAvailable ? copy.notificationsAndAlarmsEnabled : copy.notificationsEnabled;
 
   const lastSync = schedule.syncedAt ? new Date(schedule.syncedAt) : null;
   const resyncDetail = lastSync
@@ -380,13 +387,15 @@ export default function SettingsScreen() {
   const permissionStatusValue =
     permissions === null ? (
       common.needsCheck
-    ) : authorized ? (
+    ) : needsAutomaticPermissions ? (
+      common.needsPermission
+    ) : needsHuaweiPopupCheck ? (
+      huaweiPopup.manualCheck
+    ) : (
       <View style={styles.inlineStatus}>
         <Ionicons name="checkmark-circle-outline" size={15} color={t.deep} />
         <Text style={[styles.inlineStatusText, { color: t.deep }]}>{copy.normal}</Text>
       </View>
-    ) : (
-      <Text style={[styles.inlineStatusText, { color: t.panel.warning }]}>{common.needsPermission}</Text>
     );
 
   const summaryCard = (
@@ -425,7 +434,7 @@ export default function SettingsScreen() {
         title={copy.permissionsStatus}
         detail={permissionsLabel}
         value={permissionStatusValue}
-        tone={permissions !== null && !authorized ? 'warning' : undefined}
+        tone={needsAutomaticPermissions || needsHuaweiPopupCheck ? 'warning' : undefined}
         onPress={openPermissions}
       />
       {android ? (
@@ -685,7 +694,7 @@ export default function SettingsScreen() {
                 divider
               />
             ) : null}
-            {android && Number(Platform.Version) >= 34 ? (
+            {supportsFullScreenPermissionCheck ? (
               <PanelRow
                 icon="expand-outline"
                 title={copy.fullScreenAlerts}
@@ -702,7 +711,21 @@ export default function SettingsScreen() {
                 }
               />
             ) : null}
+            {needsHuaweiPopupCheck ? (
+              <PanelRow
+                icon="browsers-outline"
+                title={huaweiPopup.title}
+                detail={huaweiPopup.detail}
+                value={huaweiPopup.manualCheck}
+                tone="warning"
+                onPress={() => void Linking.openSettings().catch(() =>
+                  showError(copy.openAlarmPermissionsFailed, huaweiPopup.instructions),
+                )}
+                divider
+              />
+            ) : null}
           </PanelList>
+          {needsHuaweiPopupCheck ? <DialogCopy>{huaweiPopup.instructions}</DialogCopy> : null}
           {permissions && !authorized ? (
             <DialogCopy>{canRequest ? copy.testAfterGrant : copy.grantInSystemSettings}</DialogCopy>
           ) : null}
