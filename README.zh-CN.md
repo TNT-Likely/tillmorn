@@ -1,5 +1,5 @@
 <h1 align="center">
-  <img src="apps/mobile/assets/icon.png" alt="" width="40" height="40" align="middle" />
+  <img src="design/logo.svg" alt="" width="40" height="40" align="middle" />
   明早见 · TillMorn
 </h1>
 

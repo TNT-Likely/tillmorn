@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { AppState, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { AppState, Image, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -409,15 +409,11 @@ export default function SettingsScreen() {
         {avatarImage ? (
           <Avatar image={avatarImage} size={56} />
         ) : (
-          <LinearGradient
-            colors={[t.heroStart, t.heroMid, t.heroEnd]}
-            locations={[0, 0.42, 1]}
-            start={{ x: 0.14, y: 0 }}
-            end={{ x: 0.86, y: 1 }}
+          <Image
+            accessible={false}
+            source={require('../assets/icon.png')}
             style={styles.profileBadge}
-          >
-            <Ionicons name="sunny-outline" size={26} color="#FFFFFF" />
-          </LinearGradient>
+          />
         )}
       </Pressable>
       <View style={styles.profileCopy}>
@@ -975,8 +971,6 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   profileCopy: { flex: 1, minWidth: 0 },
   profileTitle: { fontSize: 18, fontWeight: '800', letterSpacing: -0.2 },
