@@ -249,6 +249,8 @@ cd apps/mobile/android
 - `unsigned-ipa` job ✅:macos-26 runner,Release 归档(CODE_SIGNING_ALLOWED=NO)→ Payload 打包 → tag 时挂 GitHub Release / 手动跑出 artifact
 - `testflight` job ✅(仅 tag):临时钥匙串导入 `APPLE_CERTIFICATE_P12`(**必须 set-keychain-settings 禁 5 分钟自动锁,否则归档中途 errSecInternalComponent**)→ Manual 签名归档 → printf 生成 export.plist → `xcodebuild -exportArchive` 出 ipa → `altool --upload-app` + API key 直传 TestFlight
 - v0.2.0 实测:ASC 两枚构建全 VALID(CI 1794765885 + 本地验证 1794758803)
+- 后续 TestFlight 构建按营销版本取号。新版本从 `1` 开始，同一版本查询 App Store Connect 已有上传记录（包括处理中）并取最大号加一。GitHub 发布流程串行上传，未签名 IPA 使用 `1`。
+- 本地手动上传需和 CI 错开。加载同一组 `APPLE_API_KEY_ID`、`APPLE_API_ISSUER_ID`、`APPLE_API_KEY_CONTENT` 后，在仓库根目录运行 `VERSION_NAME=0.5.2 node .github/scripts/ios-release-version.mjs --testflight`。归档时用返回的 `version_name` 设置 App 的 `CFBundleShortVersionString` 和 `MARKETING_VERSION`，并把 `version_code` 传给 `xcodebuild` 的 `CURRENT_PROJECT_VERSION`。导出时把 `manageAppVersionAndBuildNumber` 设为 `false`。
 - **外测公开链接(2026-11-18 Apple Beta 审核 APPROVED,已生效)**:
   https://testflight.apple.com/join/9vNcHgha(外测组「公开内测 Public Beta」,限 1 万人)。
   注意送审前置坑:Beta App 描述(betaAppLocalizations,双语)+ 反馈邮箱 + 审核联系人

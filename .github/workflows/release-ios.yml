@@ -13,6 +13,10 @@ on:
         type: boolean
         default: false
 
+concurrency:
+  group: release-ios
+  queue: max
+
 permissions:
   contents: write
 
@@ -42,19 +46,9 @@ jobs:
 
       - name: Compute version
         id: ver
-        run: |
-          TAG="${GITHUB_REF_NAME#v}"
-          if [ -n "$TAG" ] && [ "${{ github.ref_type }}" = "tag" ]; then
-            VN="$TAG"
-          else
-            VN="${{ inputs.version_name }}"
-            if [ -z "$VN" ]; then VN=$(node -p "require('./apps/mobile/app.json').expo.version"); fi
-          fi
-          VN="${VN%%-*}"
-          VC=$(date +%s)   # 与 Android 同策略:单调递增 build 号
-          echo "version_name=$VN" >> "$GITHUB_OUTPUT"
-          echo "version_code=$VC" >> "$GITHUB_OUTPUT"
-          echo "version: $VN ($VC)"
+        env:
+          VERSION_NAME: ${{ inputs.version_name }}
+        run: node .github/scripts/ios-release-version.mjs >> "$GITHUB_OUTPUT"
 
       - name: Xcode / SDK info
         run: |
@@ -74,7 +68,6 @@ jobs:
         working-directory: apps/mobile/ios
         run: |
           plutil -replace CFBundleShortVersionString -string "${{ steps.ver.outputs.version_name }}" app/Info.plist
-          plutil -replace CFBundleVersion -string "${{ steps.ver.outputs.version_code }}" app/Info.plist
           xcodebuild archive -workspace app.xcworkspace -scheme app -configuration Release \
             -destination 'generic/platform=iOS' -archivePath build/app.xcarchive \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
@@ -131,17 +124,10 @@ jobs:
         id: ver
         env:
           VERSION_NAME: ${{ inputs.version_name }}
-        run: |
-          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
-            VN="${GITHUB_REF_NAME#v}"
-          else
-            VN="${VERSION_NAME:-$(node -p "require('./apps/mobile/app.json').expo.version")}"
-          fi
-          VN="${VN%%-*}"
-          VC=$(date +%s)
-          echo "version_name=$VN" >> "$GITHUB_OUTPUT"
-          echo "version_code=$VC" >> "$GITHUB_OUTPUT"
-          echo "TestFlight build: $VN ($VC)"
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+          APPLE_API_KEY_CONTENT: ${{ secrets.APPLE_API_KEY_CONTENT }}
+        run: node .github/scripts/ios-release-version.mjs --testflight >> "$GITHUB_OUTPUT"
 
       - name: Xcode / SDK info
         run: |
@@ -209,7 +195,6 @@ jobs:
         # Expo 把版本写死在 Info.plist,必须归档前直接改(CLI build settings 压不过)
         run: |
           plutil -replace CFBundleShortVersionString -string "${{ steps.ver.outputs.version_name }}" app/Info.plist
-          plutil -replace CFBundleVersion -string "${{ steps.ver.outputs.version_code }}" app/Info.plist
           xcodebuild archive -workspace app.xcworkspace -scheme app -configuration Release \
             -destination 'generic/platform=iOS' -archivePath build/app-signed.xcarchive \
             CODE_SIGN_STYLE=Manual "CODE_SIGN_IDENTITY=${{ env.SIGNING_IDENTITY }}" \
@@ -236,6 +221,7 @@ jobs:
             "<key>signingCertificate</key><string>$SIGNING_IDENTITY</string>" \
             "<key>provisioningProfiles</key><dict><key>com.tntlikely.zhouerfuqi</key><string>$PROFILE_NAME</string><key>com.tntlikely.zhouerfuqi.NextAlarmWidget</key><string>$WIDGET_PROFILE_NAME</string></dict>" \
             '<key>uploadSymbols</key><true/>' \
+            '<key>manageAppVersionAndBuildNumber</key><false/>' \
             '<key>ITSAppUsesNonExemptEncryption</key><false/>' \
             '</dict></plist>' > /tmp/export.plist
           xcodebuild -exportArchive -archivePath build/app-signed.xcarchive \
