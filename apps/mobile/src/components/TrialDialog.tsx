@@ -132,7 +132,7 @@ export function TrialDialog({ onClose }: { onClose: () => void }) {
           progress={progress}
           size={164}
           strokeWidth={10}
-          valueText={String(remaining)}
+          valueText={String(activeTrial ? remaining : 30)}
           captionText={ringCopy.secondsUnit}
         />
         <Text style={[styles.heading, { color: t.text }]}>

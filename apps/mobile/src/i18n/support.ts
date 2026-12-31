@@ -62,9 +62,9 @@ export const aboutCopy = {
 const huaweiPopupChinese = {
   title: '后台弹窗（华为）',
   manualCheck: '需手动确认',
-  summary: '请手动确认华为后台弹窗权限',
-  detail: '允许闹钟在锁屏时自动打开全屏响铃界面。',
-  instructions: '前往「设置 → 应用和服务 → 权限管理 → 权限 → 后台弹窗」，找到明早见并开启，然后锁屏试响。',
+  summary: '请手动确认华为锁屏响铃设置',
+  detail: '打开应用信息，检查后台弹窗、锁屏通知和横幅通知。',
+  instructions: '打开明早见的应用信息，在「其他权限」允许「后台弹窗」，在「通知管理」开启「锁屏通知」和「横幅通知」，然后熄屏试响。',
 };
 
 export const huaweiPopupCopy = {
@@ -72,9 +72,9 @@ export const huaweiPopupCopy = {
   en: {
     title: 'Background pop-ups (Huawei)',
     manualCheck: 'Check manually',
-    summary: 'Check Huawei’s background pop-up permission manually',
-    detail: 'Allow alarms to open full screen while the phone is locked.',
-    instructions: 'Go to Settings → Apps & services → Permission manager → Permissions → Background pop-ups (后台弹窗). Enable it for TillMorn and test again with the screen off.',
+    summary: 'Check Huawei’s lock screen alarm settings manually',
+    detail: 'Open App info to check background pop-ups, lock screen notifications and banners.',
+    instructions: 'Open TillMorn’s App info. Under Other permissions, allow Background pop-ups (后台弹窗). Under Notifications, turn on Lock screen notifications and Banners, then test with the screen off.',
   },
 } satisfies Record<AppLocale, typeof huaweiPopupChinese>;
 
