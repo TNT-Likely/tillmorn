@@ -275,12 +275,12 @@ img { display: block; max-width: 100%; }
 }
 @media (max-width: 340px), (max-width: 370px) and (max-height: 690px) {
   .shell { width: calc(100% - 28px); }
-  .hero { padding-block-start: 20px; }
+  .hero { padding-block-start: 16px; }
   .hero h1 { font-size: 33px; }
-  .hero-intro { gap: 12px; margin-bottom: 15px; }
+  .hero-intro { gap: 10px; margin-bottom: 12px; }
   .hero .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   .hero .button { min-height: 42px; padding-inline: 6px; gap: 4px; font-size: 12px; }
-  .showcase { padding: 12px; }
-  .device-grid { gap: 9px; }
-  .device-iphone .device-frame, .device-android .device-frame { max-width: 76px; }
+  .showcase { padding: 10px; }
+  .device-grid { gap: 8px; }
+  .device-iphone .device-frame, .device-android .device-frame { max-width: 72px; }
 }
