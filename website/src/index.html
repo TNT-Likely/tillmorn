@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>明早见 TillMorn · 排班闹钟</title>
   <meta name="description" content="明早见是开源排班闹钟。按大小周、轮班或自定义班表自动设闹钟，休息日安静，排班数据保存在本机。">
-  <meta name="theme-color" content="#f3f2f0">
   <meta property="og:type" content="website">
   <meta property="og:title" content="明早见 TillMorn · 排班闹钟">
   <meta property="og:description" content="班表会变，闹钟跟着走。适合大小周、轮班和调休的开源闹钟。">
@@ -16,6 +15,7 @@
   <link rel="alternate" hreflang="en" href="https://tillmorn.beejz.com/en/">
   <link rel="alternate" hreflang="x-default" href="https://tillmorn.beejz.com/">
   <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+  <script src="/theme.js"></script>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -27,64 +27,59 @@
     </a>
     <nav aria-label="主导航">
       <a class="nav-features" href="#features">功能</a>
-      <a href="/design/v17/">设计稿</a>
       <a href="/en/" hreflang="en" lang="en">English</a>
+      <button class="theme-toggle" type="button" aria-label="暗黑模式" aria-pressed="false" hidden>
+        <span class="theme-sun" aria-hidden="true">☀</span>
+        <span class="theme-moon" aria-hidden="true">☾</span>
+      </button>
     </nav>
   </header>
   <main id="main">
     <section class="hero shell" aria-labelledby="headline">
-      <div class="hero-copy">
-        <p class="platforms">iPhone · iPad · Android</p>
-        <h1 id="headline">设好班表，<br><span>闹钟按班次响。</span></h1>
-        <p class="hero-lede">大小周、早晚轮班或自定义班表，设好一次就能按班次响铃。明早几点响，一眼就知道。</p>
-        <div class="actions">
-          <a class="button primary" href="#download">下载明早见 <span aria-hidden="true">↓</span></a>
-          <a class="button secondary" href="/design/v17/">打开设计稿 <span aria-hidden="true">↗</span></a>
+      <div class="hero-intro">
+        <div class="hero-copy">
+          <h1 id="headline">闹钟跟着班表走</h1>
+          <p class="hero-lede">大小周、早晚轮班、自定义班表。按班次响铃，休息日安静。</p>
         </div>
-        <p class="privacy-line">开源 · 排班数据保存在本机 · 无需注册</p>
+        <div class="hero-downloads" id="download" role="group" aria-label="下载明早见">
+          <div class="actions">
+            <a class="button primary" href="/download/android">下载 Android APK <span aria-hidden="true">↓</span></a>
+            <a class="button secondary" href="https://testflight.apple.com/join/9vNcHgha">iPhone / iPad 内测 <span aria-hidden="true">↗</span></a>
+          </div>
+          <div class="download-options">
+            <a href="https://github.com/TNT-Likely/tillmorn/issues/1">Google Play 封闭测试</a>
+            <a href="https://github.com/TNT-Likely/tillmorn/releases/latest">其他 APK 架构</a>
+          </div>
+        </div>
       </div>
-      <figure class="schedule-preview">
-        <figcaption>
-          <span>排班示例</span>
-          <a href="/assets/phone-zh.webp">查看手机界面 <span aria-hidden="true">↗</span></a>
-        </figcaption>
-        <div class="alarm">
-          <div class="alarm-orbit" aria-hidden="true"></div>
-          <div class="alarm-label"><span>下次响铃</span><span>明天 · 周四</span></div>
-          <div class="alarm-reading">
-            <div>
-              <time datetime="06:40" class="alarm-time">06:40</time>
-              <p class="alarm-shift">早班 <span>· 起床</span></p>
+      <div class="showcase">
+        <div class="device-grid">
+          <figure class="device device-iphone">
+            <div class="device-frame">
+              <img src="/assets/phone-zh.webp" alt="iPhone 首页的下次闹钟和两周排班" width="640" height="1354" decoding="async">
             </div>
-            <div class="alarm-dial" role="img" aria-label="8 小时 10 分钟后">
-              <span aria-hidden="true">8 小时</span>
-              <small aria-hidden="true">10 分后</small>
+            <figcaption>iPhone</figcaption>
+          </figure>
+          <figure class="device device-android">
+            <div class="device-frame">
+              <img src="/assets/android-zh.webp" alt="Android 上的排班月历和当天响铃安排" width="640" height="1296" decoding="async">
             </div>
-          </div>
+            <figcaption>Android</figcaption>
+          </figure>
+          <figure class="device device-duo">
+            <div class="device-frame">
+              <img src="/assets/duo-zh.webp" alt="iPhone Duo 展开后并排显示闹钟首页和排班月历" width="1200" height="853" decoding="async">
+            </div>
+            <figcaption>iPhone Duo</figcaption>
+          </figure>
+          <figure class="device device-ipad">
+            <div class="device-frame">
+              <img src="/assets/ipad-zh.webp" alt="iPad 横屏并排显示下次闹钟和整月班表" width="1200" height="904" decoding="async">
+            </div>
+            <figcaption>iPad</figcaption>
+          </figure>
         </div>
-        <div class="rhythm">
-          <strong>未来两周</strong>
-          <div class="rhythm-graph" role="img" aria-label="1 月 6 日至 19 日。早班 06:40，晚班 17:00，休息日不响铃。1 月 7 日是下一次早班。">
-            <div class="rhythm-guides" aria-hidden="true"><i></i><i></i><i></i></div>
-            <ol class="rhythm-days" aria-hidden="true">
-              <li class="rest today"><i></i><span>休</span><b>6</b></li>
-              <li class="early next"><i></i><span>早</span><b>7</b></li>
-              <li class="early"><i></i><span>早</span><b>8</b></li>
-              <li class="late"><i></i><span>晚</span><b>9</b></li>
-              <li class="late"><i></i><span>晚</span><b>10</b></li>
-              <li class="rest"><i></i><span>休</span><b>11</b></li>
-              <li class="rest"><i></i><span>休</span><b>12</b></li>
-              <li class="early"><i></i><span>早</span><b>13</b></li>
-              <li class="early"><i></i><span>早</span><b>14</b></li>
-              <li class="late"><i></i><span>晚</span><b>15</b></li>
-              <li class="late"><i></i><span>晚</span><b>16</b></li>
-              <li class="rest"><i></i><span>休</span><b>17</b></li>
-              <li class="rest"><i></i><span>休</span><b>18</b></li>
-              <li class="early"><i></i><span>早</span><b>19</b></li>
-            </ol>
-          </div>
-        </div>
-      </figure>
+      </div>
     </section>
     <section class="content-section shell" id="features" aria-labelledby="features-title">
       <h2 id="features-title">从班表到响铃</h2>
@@ -103,51 +98,6 @@
         </article>
       </div>
     </section>
-    <section class="content-section shell" aria-labelledby="screens-title">
-      <div class="section-heading">
-        <div>
-          <h2 id="screens-title">大屏展开，班表和月历同屏</h2>
-          <p>左边看下次响铃和排班节奏，右边直接查看、调整当天安排。</p>
-        </div>
-      </div>
-      <div class="screens">
-        <figure>
-          <img src="/assets/ipad-zh.webp" alt="明早见在 iPad 上的双栏视图，左侧显示下次闹钟，右侧显示整月班表" width="1200" height="904" loading="lazy" decoding="async">
-          <figcaption>iPad 宽屏</figcaption>
-        </figure>
-        <figure>
-          <img src="/assets/duo-zh.webp" alt="明早见适配 iPhone Duo 展开内屏，首页与月历分栏显示" width="1200" height="853" loading="lazy" decoding="async">
-          <figcaption>iPhone Duo 展开屏</figcaption>
-        </figure>
-      </div>
-      <div class="design-link">
-        <div>
-          <h3>v17 设计档案</h3>
-          <p>查看 iPhone、iPad、折叠屏和小组件的设计方案。</p>
-        </div>
-        <a class="button secondary" href="/design/v17/">查看设计稿 <span aria-hidden="true">↗</span></a>
-      </div>
-    </section>
-    <section class="content-section shell download" id="download" aria-labelledby="download-title">
-      <h2 id="download-title">下载明早见</h2>
-      <div class="downloads">
-        <a href="https://github.com/TNT-Likely/tillmorn/releases/latest">
-          <strong>Android APK</strong>
-          <span>从 GitHub 下载最新版本</span>
-          <span class="download-arrow" aria-hidden="true">↗</span>
-        </a>
-        <a href="https://testflight.apple.com/join/9vNcHgha">
-          <strong>iPhone 和 iPad</strong>
-          <span>加入 TestFlight 公开内测</span>
-          <span class="download-arrow" aria-hidden="true">↗</span>
-        </a>
-        <a href="https://github.com/TNT-Likely/tillmorn/issues/1">
-          <strong>Google Play</strong>
-          <span>查看封闭测试报名方式</span>
-          <span class="download-arrow" aria-hidden="true">↗</span>
-        </a>
-      </div>
-    </section>
   </main>
   <footer class="site-footer shell">
     <a class="brand" href="/">
@@ -155,6 +105,7 @@
       <span>明早见 <span class="brand-secondary" lang="en">TillMorn</span></span>
     </a>
     <nav aria-label="项目链接">
+      <a href="/design/v17/">v17 设计档案</a>
       <a href="https://github.com/TNT-Likely/tillmorn">GitHub</a>
       <a href="https://github.com/TNT-Likely/tillmorn/blob/main/docs/privacy.md">隐私说明</a>
       <a href="https://github.com/TNT-Likely/tillmorn/issues">问题反馈</a>
