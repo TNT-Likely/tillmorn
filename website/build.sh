@@ -25,7 +25,7 @@ asset_dir="$publish/assets"
 media="$repo_dir/docs/store-launch"
 
 mkdir -p "$publish/en" "$publish/design/v17" "$asset_dir"
-cp -- "$site_dir/src/"{index.html,404.html,styles.css,theme.js,robots.txt,sitemap.xml} "$publish/"
+cp -- "$site_dir/src/"{index.html,404.html,styles.css,theme.js,carousel.js,robots.txt,sitemap.xml} "$publish/"
 cp -- "$site_dir/src/en/index.html" "$publish/en/index.html"
 cp -- "$repo_dir/design/v17-complete.html" "$publish/design/v17/index.html"
 printf '%s\n' "$marker" > "$publish/.assetsignore"
@@ -36,21 +36,39 @@ printf '/download/android %s 302\n' "$apk_url" > "$publish/_redirects"
 cp -- "$repo_dir/design/logo.svg" "$asset_dir/icon.svg"
 
 build_screenshots() {
-  local locale="$1" language="$2" phone_top="$3" phone_height="$4" android_top="$5" android_height="$6"
+  local locale="$1" language="$2"
   local screenshots="$media/$locale"
+  local -a phone_crop=(186 694 948 2007)
+  local -a ipad_crop=(371 465 1989 1453)
+  local -a duo_crop=(394 461 2064 1412)
 
-  cwebp -quiet -q 88 -crop 140 "$phone_top" 1040 "$phone_height" -resize 640 0 \
-    "$screenshots/app-store/01-next-alarm.png" -o "$asset_dir/phone-$language.webp"
-  cwebp -quiet -q 88 -crop 214 "$android_top" 652 "$android_height" -resize 640 0 \
-    "$screenshots/google-play/02-calendar.png" -o "$asset_dir/android-$language.webp"
-  cwebp -quiet -q 88 -crop 320 409 2090 1574 -resize 1200 0 \
-    "$screenshots/ipad/01-home-calendar.png" -o "$asset_dir/ipad-$language.webp"
-  cwebp -quiet -q 88 -crop 360 400 2140 1520 -resize 1200 0 \
-    "$screenshots/iphone-duo/01-home-calendar.png" -o "$asset_dir/duo-$language.webp"
+  # The localized store artwork uses different bezel positions.
+  if [[ "$language" == en ]]; then
+    phone_crop=(190 720 940 1991)
+    ipad_crop=(386 488 1958 1428)
+    duo_crop=(409 486 2034 1390)
+  fi
+
+  local suffix phone_image wide_image
+  while read -r suffix phone_image wide_image; do
+    if [[ "$suffix" == home ]]; then
+      suffix=''
+    fi
+    cwebp -quiet -q 88 -crop "${phone_crop[@]}" -resize 460 974 \
+      "$screenshots/app-store/$phone_image.png" -o "$asset_dir/phone$suffix-$language.webp"
+    cwebp -quiet -q 88 -crop "${ipad_crop[@]}" -resize 800 584 \
+      "$screenshots/ipad/$wide_image.png" -o "$asset_dir/ipad$suffix-$language.webp"
+    cwebp -quiet -q 88 -crop "${duo_crop[@]}" -resize 800 547 \
+      "$screenshots/iphone-duo/$wide_image.png" -o "$asset_dir/duo$suffix-$language.webp"
+  done <<'SCENES'
+home 01-next-alarm 01-home-calendar
+-edit 03-rotation 02-editor
+-test 04-test 03-settings
+SCENES
 }
 
-build_screenshots zh-CN zh 600 2200 533 1320
-build_screenshots en-US en 629 2166 548 1304
+build_screenshots zh-CN zh
+build_screenshots en-US en
 
 if [[ -d "$output_dir" ]]; then
   mv -- "$output_dir" "$stage/previous"
