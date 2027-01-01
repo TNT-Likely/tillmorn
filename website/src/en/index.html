@@ -16,97 +16,125 @@
   <link rel="alternate" hreflang="x-default" href="https://tillmorn.beejz.com/">
   <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
   <script src="/theme.js"></script>
+  <script src="/carousel.js" defer></script>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
-  <header class="site-header shell">
-    <a class="brand" href="/en/" aria-label="TillMorn home">
-      <img src="/assets/icon.svg" alt="" width="38" height="38">
+  <header class="masthead wrap">
+    <a class="brand" href="/en/">
+      <img src="/assets/icon.svg" width="36" height="36" alt="">
       <span>TillMorn</span>
     </a>
     <nav aria-label="Main navigation">
-      <a class="nav-features" href="#features">Features</a>
       <a href="/" hreflang="zh-CN" lang="zh-CN">简体中文</a>
-      <button class="theme-toggle" type="button" aria-label="Dark mode" aria-pressed="false" hidden>
-        <span class="theme-sun" aria-hidden="true">☀</span>
-        <span class="theme-moon" aria-hidden="true">☾</span>
+      <a href="#download">Download</a>
+      <button class="theme theme-toggle" type="button" aria-label="Dark mode" aria-pressed="false" hidden>
+        <span class="sun" aria-hidden="true">☀</span><span class="moon" aria-hidden="true">☾</span>
       </button>
     </nav>
   </header>
   <main id="main">
-    <section class="hero shell" aria-labelledby="headline">
-      <div class="hero-intro">
-        <div class="hero-copy">
-          <h1 id="headline">Wake on schedule.</h1>
-          <p class="hero-lede">Set alarms for rotating shifts, alternating weeks, and custom schedules.</p>
-        </div>
-        <div class="hero-downloads" id="download" role="group" aria-label="Download TillMorn">
-          <div class="actions">
-            <a class="button primary" href="/download/android">Download APK <span aria-hidden="true">↓</span></a>
-            <a class="button secondary" href="https://testflight.apple.com/join/9vNcHgha">iOS / iPadOS beta <span aria-hidden="true">↗</span></a>
-          </div>
-          <div class="download-options">
-            <a href="https://github.com/TNT-Likely/tillmorn/issues/1">Google Play closed test</a>
-            <a href="https://github.com/TNT-Likely/tillmorn/releases/latest">Other APKs</a>
-          </div>
-        </div>
+    <section class="hero" aria-labelledby="headline">
+      <div class="decoration" aria-hidden="true">
+        <div class="dot-matrix"></div>
+        <svg class="orbits" viewBox="0 0 440 440" focusable="false">
+          <g fill="none">
+            <circle class="orbit-solid" cx="220" cy="220" r="96" stroke-width="1.2"/>
+            <circle class="orbit-dashed" cx="220" cy="220" r="148" stroke-width="1.4" stroke-dasharray="5 6"/>
+            <circle class="orbit-solid" cx="220" cy="220" r="200" opacity=".7"/>
+            <circle cx="137" cy="402" r="3.5" stroke="currentColor" stroke-width="1.4" opacity=".5"/>
+          </g>
+          <g fill="currentColor">
+            <circle cx="116" cy="325" r="5" opacity=".55"/>
+            <circle cx="127" cy="243" r="2.5" opacity=".35"/>
+            <g opacity=".35">
+              <circle cx="60" cy="250" r="1.5"/><circle cx="110" cy="330" r="1.5"/>
+              <circle cx="30" cy="330" r="1.5"/><circle cx="150" cy="395" r="1.5"/>
+              <circle cx="5" cy="205" r="1.5"/>
+            </g>
+          </g>
+        </svg>
       </div>
-      <div class="showcase">
-        <div class="device-grid">
-          <figure class="device device-iphone">
-            <div class="device-frame">
-              <img src="/assets/phone-en.webp" alt="TillMorn’s iPhone home screen showing the next alarm and two weeks of shifts" width="640" height="1333" decoding="async">
-            </div>
-            <figcaption>iPhone</figcaption>
-          </figure>
-          <figure class="device device-android">
-            <div class="device-frame">
-              <img src="/assets/android-en.webp" alt="TillMorn’s Android shift calendar and alarms for the selected day" width="640" height="1280" decoding="async">
-            </div>
-            <figcaption>Android</figcaption>
-          </figure>
-          <figure class="device device-duo">
-            <div class="device-frame">
-              <img src="/assets/duo-en.webp" alt="The next alarm and monthly schedule side by side on an unfolded iPhone Duo" width="1200" height="853" decoding="async">
-            </div>
-            <figcaption>iPhone Duo</figcaption>
-          </figure>
-          <figure class="device device-ipad">
-            <div class="device-frame">
-              <img src="/assets/ipad-en.webp" alt="TillMorn on an iPad showing the next alarm and monthly shift calendar side by side" width="1200" height="904" decoding="async">
-            </div>
-            <figcaption>iPad</figcaption>
-          </figure>
+      <div class="hero-content wrap">
+        <div class="intro">
+          <div>
+            <h1 id="headline">Shifts change.<br> <span>Wake on cue.</span></h1>
+            <p>Set alarms for rotating shifts, alternating weeks, and custom schedules. Enjoy the quiet on days off.</p>
+          </div>
+          <div class="actions" id="download" role="group" aria-label="Get TillMorn">
+            <a class="action action-primary" href="https://testflight.apple.com/join/9vNcHgha">
+              <!-- Apple mark: https://raw.githubusercontent.com/simple-icons/simple-icons/develop/icons/apple.svg -->
+              <svg class="platform-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>
+              <span>TestFlight beta</span>
+            </a>
+            <a class="action action-secondary" href="/download/android">
+              <!-- Android mark: https://raw.githubusercontent.com/simple-icons/simple-icons/develop/icons/android.svg -->
+              <svg class="platform-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18.4395 5.5586c-.675 1.1664-1.352 2.3318-2.0274 3.498-.0366-.0155-.0742-.0286-.1113-.043-1.8249-.6957-3.484-.8-4.42-.787-1.8551.0185-3.3544.4643-4.2597.8203-.084-.1494-1.7526-3.021-2.0215-3.4864a1.1451 1.1451 0 0 0-.1406-.1914c-.3312-.364-.9054-.4859-1.379-.203-.475.282-.7136.9361-.3886 1.5019 1.9466 3.3696-.0966-.2158 1.9473 3.3593.0172.031-.4946.2642-1.3926 1.0177C2.8987 12.176.452 14.772 0 18.9902h24c-.119-1.1108-.3686-2.099-.7461-3.0683-.7438-1.9118-1.8435-3.2928-2.7402-4.1836a12.1048 12.1048 0 0 0-2.1309-1.6875c.6594-1.122 1.312-2.2559 1.9649-3.3848.2077-.3615.1886-.7956-.0079-1.1191a1.1001 1.1001 0 0 0-.8515-.5332c-.5225-.0536-.9392.3128-1.0488.5449zm-.0391 8.461c.3944.5926.324 1.3306-.1563 1.6503-.4799.3197-1.188.0985-1.582-.4941-.3944-.5927-.324-1.3307.1563-1.6504.4727-.315 1.1812-.1086 1.582.4941zM7.207 13.5273c.4803.3197.5506 1.0577.1563 1.6504-.394.5926-1.1038.8138-1.584.4941-.48-.3197-.5503-1.0577-.1563-1.6504.4008-.6021 1.1087-.8106 1.584-.4941z"/></svg>
+              <span>Android APK</span>
+            </a>
+          </div>
         </div>
-      </div>
-    </section>
-    <section class="content-section shell" id="features" aria-labelledby="features-title">
-      <h2 id="features-title">From shifts to alarms</h2>
-      <div class="features">
-        <article>
-          <h3>Set alarms by shift</h3>
-          <p>Use rotating shifts, alternating weeks, or specific dates. Set different alarms for early and late shifts, with optional holiday and make-up workday rules for mainland China.</p>
-        </article>
-        <article>
-          <h3>See two weeks at a glance</h3>
-          <p>See your next alarm and upcoming shifts on the home screen. Skip an alarm or adjust a single day when your plans change.</p>
-        </article>
-        <article>
-          <h3>Keep your schedule with you</h3>
-          <p>Your schedule stays on your device. Export it to your calendar or use a JSON backup to move it to another device.</p>
-        </article>
+        <div class="gallery" role="region" aria-label="TillMorn device previews">
+          <div class="stage">
+            <div class="scene" role="group" id="scene-home" aria-label="Next alarm">
+              <figure class="device device-phone">
+                <img src="/assets/phone-en.webp" width="460" height="974" alt="The next alarm and two weeks of shifts" draggable="false" decoding="async">
+                <figcaption>iPhone</figcaption>
+              </figure>
+              <figure class="device device-ipad">
+                <img src="/assets/ipad-en.webp" width="800" height="584" alt="The next alarm and shift calendar side by side" draggable="false" decoding="async">
+                <figcaption>iPad</figcaption>
+              </figure>
+              <figure class="device device-duo">
+                <img src="/assets/duo-en.webp" width="800" height="547" alt="The alarm dashboard and calendar on the unfolded display" draggable="false" decoding="async">
+                <figcaption>iPhone Duo</figcaption>
+              </figure>
+            </div>
+            <div class="scene" role="group" id="scene-edit" aria-label="Edit shifts" hidden>
+              <figure class="device device-phone">
+                <img src="/assets/phone-edit-en.webp" width="460" height="974" alt="Editing a rotation of early and late shifts" draggable="false" decoding="async">
+                <figcaption>iPhone</figcaption>
+              </figure>
+              <figure class="device device-ipad">
+                <img src="/assets/ipad-edit-en.webp" width="800" height="584" alt="Editing a shift schedule in the iPad split layout" draggable="false" decoding="async">
+                <figcaption>iPad</figcaption>
+              </figure>
+              <figure class="device device-duo">
+                <img src="/assets/duo-edit-en.webp" width="800" height="547" alt="Editing shift rules on the unfolded display" draggable="false" decoding="async">
+                <figcaption>iPhone Duo</figcaption>
+              </figure>
+            </div>
+            <div class="scene" role="group" id="scene-test" aria-label="Lock screen test" hidden>
+              <figure class="device device-phone">
+                <img src="/assets/phone-test-en.webp" width="460" height="974" alt="Checking alarm permissions and scheduling a lock screen test" draggable="false" decoding="async">
+                <figcaption>iPhone</figcaption>
+              </figure>
+              <figure class="device device-ipad">
+                <img src="/assets/ipad-test-en.webp" width="800" height="584" alt="Settings and alarm permission checks" draggable="false" decoding="async">
+                <figcaption>iPad</figcaption>
+              </figure>
+              <figure class="device device-duo">
+                <img src="/assets/duo-test-en.webp" width="800" height="547" alt="Settings and the alarm test on the unfolded display" draggable="false" decoding="async">
+                <figcaption>iPhone Duo</figcaption>
+              </figure>
+            </div>
+          </div>
+          <div class="indicators" hidden role="group" aria-label="Choose a preview">
+            <button class="indicator" type="button" aria-label="Next alarm" aria-controls="scene-home" aria-current="true"></button>
+            <button class="indicator" type="button" aria-label="Edit shifts" aria-controls="scene-edit" aria-current="false"></button>
+            <button class="indicator" type="button" aria-label="Lock screen test" aria-controls="scene-test" aria-current="false"></button>
+          </div>
+        </div>
       </div>
     </section>
   </main>
-  <footer class="site-footer shell">
-    <a class="brand" href="/en/">
-      <img src="/assets/icon.svg" alt="" width="32" height="32" loading="lazy">
-      <span>TillMorn</span>
-    </a>
+  <footer class="footer wrap">
     <nav aria-label="Project links">
-      <a href="/design/v17/" hreflang="zh-CN">v17 design archive</a>
       <a href="https://github.com/TNT-Likely/tillmorn">GitHub</a>
+      <a href="/design/v17/">v17 design archive</a>
+      <a href="https://github.com/TNT-Likely/tillmorn/issues/1">Google Play closed test</a>
+      <a href="https://github.com/TNT-Likely/tillmorn/releases/latest">Other APKs</a>
       <a href="https://github.com/TNT-Likely/tillmorn/blob/main/docs/privacy.md">Privacy</a>
       <a href="https://github.com/TNT-Likely/tillmorn/issues">Feedback</a>
       <a href="https://github.com/TNT-Likely/tillmorn/blob/main/LICENSE">AGPL-3.0</a>
