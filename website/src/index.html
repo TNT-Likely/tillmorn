@@ -19,8 +19,28 @@
   <script src="/carousel.js" defer></script>
   <link rel="stylesheet" href="/styles.css">
 </head>
-<body>
+<body class="home-page">
   <a class="skip-link" href="#main">跳到正文</a>
+  <div class="decoration" aria-hidden="true">
+    <div class="dot-matrix"></div>
+    <svg class="orbits" viewBox="0 0 440 440" focusable="false">
+      <g fill="none">
+        <circle class="orbit-solid" cx="220" cy="220" r="96" stroke-width="1.2"/>
+        <circle class="orbit-dashed" cx="220" cy="220" r="148" stroke-width="1.4" stroke-dasharray="5 6"/>
+        <circle class="orbit-solid" cx="220" cy="220" r="200" opacity=".7"/>
+        <circle cx="137" cy="402" r="3.5" stroke="currentColor" stroke-width="1.4" opacity=".5"/>
+      </g>
+      <g fill="currentColor">
+        <circle cx="116" cy="325" r="5" opacity=".55"/>
+        <circle cx="127" cy="243" r="2.5" opacity=".35"/>
+        <g opacity=".35">
+          <circle cx="60" cy="250" r="1.5"/><circle cx="110" cy="330" r="1.5"/>
+          <circle cx="30" cy="330" r="1.5"/><circle cx="150" cy="395" r="1.5"/>
+          <circle cx="5" cy="205" r="1.5"/>
+        </g>
+      </g>
+    </svg>
+  </div>
   <header class="masthead wrap">
     <a class="brand" href="/">
       <img src="/assets/icon.svg" width="36" height="36" alt="">
@@ -36,26 +56,6 @@
   </header>
   <main id="main">
     <section class="hero" aria-labelledby="headline">
-      <div class="decoration" aria-hidden="true">
-        <div class="dot-matrix"></div>
-        <svg class="orbits" viewBox="0 0 440 440" focusable="false">
-          <g fill="none">
-            <circle class="orbit-solid" cx="220" cy="220" r="96" stroke-width="1.2"/>
-            <circle class="orbit-dashed" cx="220" cy="220" r="148" stroke-width="1.4" stroke-dasharray="5 6"/>
-            <circle class="orbit-solid" cx="220" cy="220" r="200" opacity=".7"/>
-            <circle cx="137" cy="402" r="3.5" stroke="currentColor" stroke-width="1.4" opacity=".5"/>
-          </g>
-          <g fill="currentColor">
-            <circle cx="116" cy="325" r="5" opacity=".55"/>
-            <circle cx="127" cy="243" r="2.5" opacity=".35"/>
-            <g opacity=".35">
-              <circle cx="60" cy="250" r="1.5"/><circle cx="110" cy="330" r="1.5"/>
-              <circle cx="30" cy="330" r="1.5"/><circle cx="150" cy="395" r="1.5"/>
-              <circle cx="5" cy="205" r="1.5"/>
-            </g>
-          </g>
-        </svg>
-      </div>
       <div class="hero-content wrap">
         <div class="intro">
           <div>

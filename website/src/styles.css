@@ -46,7 +46,25 @@
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; }
-body { background: color-mix(in srgb, var(--paper) 64%, Canvas); color: var(--foreground); -webkit-font-smoothing: antialiased; }
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100svh;
+  background: color-mix(in srgb, var(--paper) 64%, Canvas);
+  color: var(--foreground);
+  -webkit-font-smoothing: antialiased;
+}
+.home-page {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse 130% 42% at 50% -8%, var(--top-aura), transparent 62%),
+    radial-gradient(ellipse 55% 26% at 105% 30%, var(--right-aura), transparent 70%),
+    radial-gradient(ellipse 45% 22% at -5% 55%, var(--left-aura), transparent 70%),
+    radial-gradient(ellipse 70% 30% at -10% 100%, var(--warm-aura), transparent 70%),
+    var(--paper);
+}
 button, a { -webkit-tap-highlight-color: transparent; }
 button { font: inherit; }
 a { color: inherit; text-decoration: none; }
@@ -55,6 +73,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 
 .masthead, .footer {
   display: flex;
+  flex: none;
   justify-content: space-between;
   align-items: center;
   gap: 14px;
@@ -72,10 +91,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
   font-weight: 700;
 }
 .skip-link:focus { transform: none; }
-.masthead {
-  min-height: 68px;
-  box-shadow: 0 1px var(--line);
-}
+.masthead { min-height: 68px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 800; }
 .brand img { display: block; border-radius: 11px; }
 .brand small { margin-inline-start: 5px; color: var(--muted); font-size: 12px; font-weight: 650; }
@@ -97,26 +113,18 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .theme[aria-pressed="false"] .sun,
 .theme[aria-pressed="true"] .moon { color: var(--deep); background: var(--fill); }
 
-.hero {
-  position: relative;
-  isolation: isolate;
-  overflow: clip;
-  background:
-    radial-gradient(ellipse 130% 42% at 50% -8%, var(--top-aura), transparent 62%),
-    radial-gradient(ellipse 55% 26% at 105% 30%, var(--right-aura), transparent 70%),
-    radial-gradient(ellipse 45% 22% at -5% 55%, var(--left-aura), transparent 70%),
-    radial-gradient(ellipse 70% 30% at -10% 100%, var(--warm-aura), transparent 70%),
-    linear-gradient(var(--paper), var(--paper) 75%, transparent);
-}
+#main { display: grid; flex: 1; }
+.hero { display: grid; align-items: center; }
 .decoration {
   position: absolute;
   inset: 0;
   z-index: -1;
+  overflow: hidden;
   pointer-events: none;
 }
 .dot-matrix {
   position: absolute;
-  top: 28px;
+  top: 48px;
   left: 0;
   width: clamp(174px, 22vw, 258px);
   height: clamp(155px, 19vw, 220px);
@@ -125,7 +133,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 }
 .orbits {
   position: absolute;
-  top: clamp(-240px, -18vw, -130px);
+  top: clamp(-190px, -14vw, -82px);
   right: clamp(-164px, -8vw, -70px);
   width: clamp(440px, 55vw, 780px);
   height: auto;
@@ -251,7 +259,6 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
   justify-content: flex-start;
   min-height: 56px;
   padding-block: 12px;
-  box-shadow: 0 -1px var(--line);
 }
 
 .footer nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
@@ -265,6 +272,25 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
   .intro h1 { font-size: clamp(36px, 7vw, 61px); }
   .actions { margin: 0; }
   .device-phone { max-width: 165px; justify-self: center; }
+}
+@media (min-width: 1051px) and (min-height: 950px) and (max-aspect-ratio: 7/5) {
+  .hero-content {
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(30px, 4vh, 52px);
+    padding-block: 44px 36px;
+  }
+  .intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(270px, 300px);
+    align-items: end;
+    gap: 24px;
+  }
+  .intro h1 { white-space: normal; }
+  .intro h1 br { display: none; }
+  .intro h1 span { display: inline-block; }
+  .intro p { max-width: 36em; margin-top: 12px; }
+  .actions { margin: 0; }
+  .device-phone { width: 100%; max-width: min(20vh, 235px); justify-self: center; }
 }
 @media (max-width: 620px) {
   .masthead { min-height: 60px; }
@@ -283,8 +309,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
   .device-phone { grid-row: span 2; }
   .device-ipad, .device-duo { padding: 0; }
   .device figcaption { margin-top: 6px; font-size: 11px; }
-  .dot-matrix { top: 13px; }
-  .orbits { top: -150px; right: -170px; width: 440px; }
+  .orbits { top: -90px; right: -170px; width: 440px; }
 }
 @media (max-width: 370px) {
   .actions { gap: 6px; }
